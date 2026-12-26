@@ -1,0 +1,18 @@
+services:
+  metin:
+    build: .
+    image: metin:latest
+    container_name: metin
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${METIN_PORT:-8086}:80"
+    environment:
+      METIN_URL: ${METIN_URL:-https://metin.daqu.eu}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@daqu.eu}
+    volumes:
+      - ./storage/data:/data
+      - ./storage/uploads:/var/www/html/uploads

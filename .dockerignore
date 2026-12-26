@@ -1,0 +1,9 @@
+.git
+.env
+storage
+data
+uploads
+docker-compose.yml
+nginx
+*.md
+**/.htaccess
