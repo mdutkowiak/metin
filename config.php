@@ -9,5 +9,10 @@ return [
     'smtp_port'   => (int)$e('SMTP_PORT', '465'), // 465 = SSL, 587 = STARTTLS
     'smtp_user'   => $e('SMTP_USER', ''),
     'smtp_pass'   => $e('SMTP_PASS', ''),
+    // Logowanie przez Google. Puste = wyłączone.
+    'google_id'     => $e('GOOGLE_CLIENT_ID', ''),
+    'google_secret' => $e('GOOGLE_CLIENT_SECRET', ''),
+    'google_auth'   => $e('GOOGLE_AUTH_URL', 'https://accounts.google.com/o/oauth2/v2/auth'),
+    'google_token'  => $e('GOOGLE_TOKEN_URL', 'https://oauth2.googleapis.com/token'),
     'data_dir'    => $e('METIN_DATA', __DIR__ . '/data'), // baza danych i kod administratora
 ];

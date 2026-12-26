@@ -31,6 +31,27 @@ function db(): PDO {
         if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 2) { require_once __DIR__ . '/seed.php'; seed_xmas_2026($pdo); $pdo->exec('PRAGMA user_version = 3'); }
         $pdo->exec('COMMIT');
     }
+    if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 3) {
+        $pdo->exec('BEGIN IMMEDIATE');
+        if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 3) {
+            $pdo->exec('ALTER TABLE users ADD COLUMN totp TEXT');
+            $pdo->exec('ALTER TABLE users ADD COLUMN totp_step INTEGER NOT NULL DEFAULT 0');
+            $pdo->exec('CREATE TABLE backup_codes (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, hash TEXT NOT NULL, PRIMARY KEY (user_id, hash))');
+            $pdo->exec('CREATE TABLE pending (hash TEXT PRIMARY KEY, login TEXT NOT NULL, email TEXT NOT NULL, pass TEXT NOT NULL, expires INTEGER NOT NULL)');
+            $pdo->exec('PRAGMA user_version = 4');
+        }
+        $pdo->exec('COMMIT');
+    }
+    if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 4) {
+        $pdo->exec('BEGIN IMMEDIATE');
+        if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 4) {
+            $pdo->exec('ALTER TABLE users ADD COLUMN google TEXT');
+            $pdo->exec('ALTER TABLE users ADD COLUMN google_email TEXT');
+            $pdo->exec('CREATE UNIQUE INDEX i_google ON users(google) WHERE google IS NOT NULL');
+            $pdo->exec('PRAGMA user_version = 5');
+        }
+        $pdo->exec('COMMIT');
+    }
     return $pdo;
 }
 /** Jednorazowy kod do założenia konta administratora, zapisany obok bazy. */

@@ -3,10 +3,11 @@ declare(strict_types=1);
 date_default_timezone_set('Europe/Warsaw');
 mb_internal_encoding('UTF-8');
 ini_set('display_errors', '0');
-foreach (['lib', 'db', 'exp', 'events', 'auth', 'mail', 'ui', 'uriel'] as $f) require __DIR__ . "/app/$f.php";
+foreach (['lib', 'db', 'exp', 'events', 'auth', 'mail', 'ui', 'uriel', 'totp', 'google'] as $f) require __DIR__ . "/app/$f.php";
 
-header("Content-Security-Policy: default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
+header("Content-Security-Policy: default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'self'" . (google_on() ? ' ' . preg_replace('~^(https?://[^/]+).*~', '$1', cfg('google_auth')) : '') . "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
 header('X-Content-Type-Options: nosniff');
+if (is_https()) header('Strict-Transport-Security: max-age=31536000'); // przez rok tylko https
 header('Referrer-Policy: same-origin');
 header('Cache-Control: no-store');
 set_exception_handler(function (Throwable $e) {
@@ -25,12 +26,13 @@ if ($isPost) {
 
 if (!val('SELECT 1 FROM users LIMIT 1')) { require __DIR__ . '/app/views/start.php'; exit; }
 
-$guest = ['login', 'rejestracja', 'haslo', 'nowe-haslo'];
+$guest = ['login', 'kod', 'rejestracja', 'potwierdz', 'google-nowe', 'haslo', 'nowe-haslo'];
 $member = ['' => 'home', 'postac' => 'character', 'eventy' => 'events', 'event' => 'event', 'konto' => 'account', 'admin' => 'admin', 'uriel' => 'uriel'];
 if ($page === 'wyloguj') { if ($isPost) { logout_user(); flash('Wylogowano.'); } redirect(url()); }
+if ($page === 'google') { require __DIR__ . '/app/views/google.php'; exit; }
 if (in_array($page, $guest, true)) {
     if (user() && $page !== 'nowe-haslo') redirect(url());
-    if (!$isPost) track($page);
+    if (!$isPost) track(['kod' => 'login', 'potwierdz' => 'rejestracja', 'google-nowe' => 'rejestracja'][$page] ?? $page);
     require __DIR__ . '/app/views/guest.php'; exit;
 }
 if (!isset($member[$page])) { http_response_code(404); $page = ''; if (user()) { flash('Nie ma takiej strony.', 'err'); redirect(url()); } }

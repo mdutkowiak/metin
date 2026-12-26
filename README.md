@@ -33,11 +33,41 @@ Otwórz https://metin.daqu.eu, a potem odczytaj na mini PC jednorazowy kod:
 sudo cat storage/data/kod-administratora.txt
 ```
 
+Hasło administratora musi mieć co najmniej 10 znaków. Zaraz po zalogowaniu włącz w zakładce Konto kod z aplikacji.
+
+Gdy zgubisz telefon i kody zapasowe, wyłącz kod z terminala mini PC:
+
+```sh
+docker compose exec -u www-data metin php app/wylacz-kod.php TWOJ_LOGIN
+```
+
+## Poczta
+
+Po uzupełnieniu pól `SMTP_...` w `.env` i poleceniu `docker compose up -d` strona:
+
+- wysyła link do nowego hasła,
+- tworzy nowe konto dopiero po kliknięciu linku z e-maila, więc nie zdradza, kto ma tu konto.
+
+Zaraz potem załóż próbne konto. Jeśli wiadomość nie dochodzi, powód zobaczysz w `docker compose logs metin`.
+Bez SMTP konta powstają od razu, a liczba prób jest ograniczona.
+
+## Logowanie przez Google
+
+1. Otwórz https://console.cloud.google.com, utwórz projekt i wejdź w „Google Auth Platform”.
+2. Uzupełnij dane aplikacji (nazwa i e-mail), a jako odbiorców wybierz „External”.
+3. W „Clients” utwórz klienta typu „Web application” z adresem powrotnym dokładnie `https://metin.daqu.eu/google.php`.
+4. Wpisz identyfikator i sekret do `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) i uruchom `docker compose up -d`.
+5. W „Audience” opublikuj aplikację. W trybie testowym zalogują się tylko osoby dodane do listy testerów.
+
+Istniejące konto połączysz z Google w zakładce Konto. Strona prosi Google tylko o adres e-mail.
+
 ## Aktualizacja
 
 ```sh
 git pull && docker compose up -d --build
 ```
+
+Raz w miesiącu pobierz też poprawki bezpieczeństwa PHP i Apache: `docker compose build --pull && docker compose up -d`.
 
 Dane w folderze `storage` zostają. Nie ma go w repozytorium, tak samo jak pliku `.env`.
 
