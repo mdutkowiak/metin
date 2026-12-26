@@ -95,16 +95,19 @@ page_top('Panel administratora', 'admin'); ?>
 
 <?php if ($tab === ''):
 $from = shift_day(today(), -29);
-$h = array_column(rows('SELECT day, SUM(n) v, COUNT(DISTINCT visitor) u FROM hits WHERE day >= ? GROUP BY day', [$from]), null, 'day');
-$views = $uniq = []; for ($d = $from; $d <= today(); $d = shift_day($d, 1)) { $x = (new DateTime($d))->format('d.m'); $views[] = [$x, (int)($h[$d]['v'] ?? 0), short_date($d) . ': ' . (int)($h[$d]['v'] ?? 0) . ' odsłon']; $uniq[] = [$x, (int)($h[$d]['u'] ?? 0), short_date($d) . ': ' . (int)($h[$d]['u'] ?? 0) . ' osób']; }
+// Te strony widać bez logowania, wszystkie pozostałe tylko po zalogowaniu.
+$guestPages = "('login', 'rejestracja', 'haslo', 'nowe-haslo')";
+$h = array_column(rows("SELECT day, SUM(n) v, COUNT(DISTINCT visitor) u FROM hits WHERE day >= ? AND page NOT IN $guestPages GROUP BY day", [$from]), null, 'day');
+$g = row("SELECT COALESCE(SUM(CASE WHEN day = ? THEN n END), 0) d, COALESCE(SUM(n), 0) m FROM hits WHERE day >= ? AND page IN $guestPages", [today(), $from]);
+$views = $uniq = []; for ($d = $from; $d <= today(); $d = shift_day($d, 1)) { $x = (new DateTime($d))->format('d.m'); $views[] = [$x, (int)($h[$d]['v'] ?? 0), short_date($d) . ': ' . (int)($h[$d]['v'] ?? 0) . ' odsłon']; $uniq[] = [$x, (int)($h[$d]['u'] ?? 0), short_date($d) . ': ' . (int)($h[$d]['u'] ?? 0) . ' ' . plural((int)($h[$d]['u'] ?? 0), 'gracz', 'graczy', 'graczy')]; }
 $chars = []; foreach (rows('SELECT c.*, u.login FROM characters c JOIN users u ON u.id = c.user_id') as $c) $chars[] = [$c, progress($c, char_entries((int)$c['id']), today(), setting('server_end'))];
 usort($chars, fn($a, $b) => $b[1]['share'] <=> $a[1]['share']);
 $cn = count($chars); $done = count(array_filter($chars, fn($x) => $x[1]['done'])); $ok = count(array_filter($chars, fn($x) => !$x[1]['done'] && $x[1]['eta_days'] && $x[1]['eta_days'] <= $x[1]['days']));
 $week = shift_day(today(), -6); $pp = []; foreach ($chars as [$c, $p]) foreach ($p['history'] as $e) $pp[$e['day']] = ($pp[$e['day']] ?? 0) + $e['gain_exp'];
 ?>
 <dl class="facts wide">
-<div><dt>Odsłony dzisiaj</dt><dd><?= num((float)($h[today()]['v'] ?? 0)) ?></dd></div>
-<div><dt>Osoby dzisiaj</dt><dd><?= num((float)($h[today()]['u'] ?? 0)) ?></dd></div>
+<div><dt>Odsłony graczy dzisiaj</dt><dd><?= num((float)($h[today()]['v'] ?? 0)) ?></dd></div>
+<div><dt>Gracze dzisiaj</dt><dd><?= num((float)($h[today()]['u'] ?? 0)) ?></dd></div>
 <div><dt>Konta</dt><dd><?= val('SELECT COUNT(*) FROM users') ?></dd></div>
 <div><dt>Aktywne konta w tym tygodniu</dt><dd><?= val('SELECT COUNT(*) FROM users WHERE last_seen >= ?', [$week]) ?></dd></div>
 <div><dt>Śledzone postacie</dt><dd><?= $cn ?></dd></div>
@@ -112,15 +115,17 @@ $week = shift_day(today(), -6); $pp = []; foreach ($chars as [$c, $p]) foreach (
 <div><dt>Z kompletem EXP na czempiona</dt><dd><?= $done ?></dd></div>
 <div><dt>W tempie, żeby zdążyć</dt><dd><?= $ok ?></dd></div>
 </dl>
-<div class="cols"><section class="card"><h2>Odsłony, ostatnie 30 dni</h2><?= bars($views, 'Odsłony strony w ostatnich 30 dniach') ?></section>
-<section class="card"><h2>Osoby, ostatnie 30 dni</h2><?= bars($uniq, 'Liczba osób w ostatnich 30 dniach') ?></section></div>
-<section><h2>Najczęściej otwierane strony</h2><?php $names = ['start' => 'Start', 'login' => 'Logowanie', 'rejestracja' => 'Nowe konto', 'haslo' => 'Przypomnienie hasła', 'nowe-haslo' => 'Nowe hasło', 'postac' => 'Strona postaci', 'eventy' => 'Eventy i daty', 'event' => 'Szczegóły eventu', 'konto' => 'Konto']; ?>
-<div class="scroll"><table><thead><tr><th>Strona</th><th class="n">Odsłony, 30 dni</th></tr></thead><tbody><?php foreach (rows('SELECT page, SUM(n) v FROM hits WHERE day >= ? GROUP BY page ORDER BY v DESC', [$from]) as $x) echo '<tr><td>' . h($names[$x['page']] ?? $x['page']) . '</td><td class="n">' . num((float)$x['v']) . '</td></tr>' ?></tbody></table></div></section>
+<div class="cols"><section class="card"><h2>Odsłony graczy, ostatnie 30 dni</h2><?= bars($views, 'Odsłony zalogowanych graczy w ostatnich 30 dniach') ?></section>
+<section class="card"><h2>Gracze, ostatnie 30 dni</h2><?= bars($uniq, 'Liczba zalogowanych graczy w ostatnich 30 dniach') ?></section></div>
+<section><h2>Strony najczęściej otwierane przez graczy</h2><?php $names = ['start' => 'Start', 'login' => 'Logowanie', 'rejestracja' => 'Nowe konto', 'haslo' => 'Przypomnienie hasła', 'nowe-haslo' => 'Nowe hasło', 'postac' => 'Strona postaci', 'eventy' => 'Eventy i daty', 'event' => 'Szczegóły eventu', 'konto' => 'Konto']; ?>
+<div class="scroll"><table><thead><tr><th>Strona</th><th class="n">Odsłony, 30 dni</th></tr></thead><tbody><?php foreach (rows("SELECT page, SUM(n) v FROM hits WHERE day >= ? AND page NOT IN $guestPages GROUP BY page ORDER BY v DESC", [$from]) as $x) echo '<tr><td>' . h($names[$x['page']] ?? $x['page']) . '</td><td class="n">' . num((float)$x['v']) . '</td></tr>' ?></tbody></table></div></section>
+<section><h2>Wejścia niezalogowanych</h2><p>Dzisiaj: <b><?= num((float)$g['d']) ?></b>, w ostatnich 30 dniach: <b><?= num((float)$g['m']) ?></b>.</p>
+<p class="muted small">To otwarcia stron logowania, zakładania konta i przypomnienia hasła. Są wśród nich boty, które odwiedzają każdą publiczną stronę.</p></section>
 <section><h2>Postacie</h2><?php if (!$cn): ?><p class="muted">Nikt nie dodał jeszcze postaci.</p><?php else: ?>
 <div class="scroll"><table class="stack"><thead><tr><th>Postać</th><th>Gracz</th><th>Poziom</th><th class="n">Brakuje</th><th class="n">EXP dziennie</th><th>Koniec w tym tempie</th><th>Ostatni wpis</th></tr></thead><tbody><?php foreach ($chars as [$c, $p]): ?><tr><th scope="row"><?= h($c['name']) ?></th><td data-l="Gracz"><?= h($c['login']) ?></td><td data-l="Poziom"><?= $p['level'] ?>, <?= pc($p['pct']) ?></td><td class="n" data-l="Brakuje"><?= pc($p['left_pp']) ?></td><td class="n" data-l="EXP dziennie"><?= short_exp($p['pace']) ?></td><td data-l="Koniec w tym tempie"><?= $p['done'] ? 'gotowe' : ($p['eta_day'] ? pl_date($p['eta_day']) : 'nieznany') ?></td><td data-l="Ostatni wpis"><?= short_date($p['updated']) ?></td></tr><?php endforeach ?></tbody></table></div>
 <?php $exp = []; for ($d = $from; $d <= today(); $d = shift_day($d, 1)) $exp[] = [(new DateTime($d))->format('d.m'), max(0, $pp[$d] ?? 0) / 1e6, short_date($d) . ': ' . short_exp(max(0, $pp[$d] ?? 0)) . ' EXP']; ?>
 <h3>EXP wbity przez wszystkich, w milionach</h3><?= bars($exp, 'EXP wbity przez wszystkie postacie w ostatnich 30 dniach') ?><?php endif ?></section>
-<p class="muted small">Liczba osób jest przybliżona. Strona nie zapisuje adresów IP, tylko ich dzienny skrót.</p>
+<p class="muted small">Gracz liczy się raz dziennie, nawet jeśli wchodzi z kilku urządzeń. Statystyki nie zapisują adresów IP.</p>
 
 <?php elseif ($tab === 'eventy'):
 $new = get('nowy');

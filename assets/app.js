@@ -29,14 +29,14 @@
 
   const audio = () => { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume().then(showUnlock, () => {}); return ctx; };
   const showUnlock = () => { unlock.hidden = !bonus.length || !!(ctx && ctx.state === 'running'); };
-  // Dzwoneczki: kilka krótkich, wybrzmiewających tonów.
+  // Dzwoneczki: kilka krótkich, wybrzmiewających tonów. Druga liczba w nawiasach to głośność.
   const ring = () => {
     if (!ctx || ctx.state !== 'running') return;
-    [1568, 2093, 2637, 2093, 3136].forEach((f, n) => {
+    [784, 1047, 1319, 1047, 1568].forEach((f, n) => {
       const t = ctx.currentTime + .02 + n * .16;
-      [[1, .22, 1.3], [2.76, .09, .7], [5.4, .04, .35]].forEach(([m, v, len]) => {
+      [[1, .045, 1.1], [2.76, .007, .4]].forEach(([m, v, len]) => {
         const o = ctx.createOscillator(), g = ctx.createGain();
-        o.frequency.value = f * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+        o.frequency.value = f * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + len);
         o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len);
       });
     });

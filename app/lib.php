@@ -80,6 +80,8 @@ function hit_attempt(string $key): void { q('INSERT INTO attempts (k, at) VALUES
 function track(string $page): void {
     $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
     if ($ua === '' || preg_match('/bot|crawl|spider|slurp|preview|curl|wget/i', $ua)) return;
-    $v = substr(hash('sha256', setting('secret') . today() . ($_SERVER['REMOTE_ADDR'] ?? '') . $ua), 0, 16); // anonimowo, zmienia się co dzień
+    $u = user(); // zalogowany gracz to jedna osoba na wszystkich urządzeniach
+    $who = $u ? 'gracz' . $u['id'] : ($_SERVER['REMOTE_ADDR'] ?? '') . $ua;
+    $v = substr(hash('sha256', setting('secret') . today() . $who), 0, 16); // skrót zmienia się co dzień
     q('INSERT INTO hits (day, page, visitor, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, page, visitor) DO UPDATE SET n = n + 1', [today(), $page, $v]);
 }
