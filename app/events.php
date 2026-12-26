@@ -22,6 +22,8 @@ function extra_events(string $which): array {
     $w = ['active' => 'starts_at <= :n AND ends_at >= :n', 'upcoming' => 'starts_at > :n', 'past' => 'ends_at < :n'][$which];
     return rows("SELECT * FROM events WHERE kind = 'extra' AND visible = 1 AND $w ORDER BY " . ($which === 'past' ? 'ends_at DESC' : ($which === 'upcoming' ? 'starts_at' : 'ends_at')), [':n' => $n]);
 }
+/** Krótki event (do 2 dni): liczą się godziny, więc trafia do „Teraz w grze”. */
+function is_short(array $e): bool { return $e['kind'] === 'extra' && strtotime($e['ends_at']) - strtotime($e['starts_at']) <= 2 * 86400; }
 function event_when(array $e): string {
     if ($e['kind'] === 'extra') return 'Od ' . pl_date($e['starts_at'], true) . ' do ' . pl_date($e['ends_at'], true);
     $by = [];

@@ -67,21 +67,24 @@ function bars(array $data, string $label): string {
 }
 function now_panel(): void {
     $plan = week_plan(); $wd = (int)now()->format('N'); $cur = current_slot(); $list = $plan[$wd][$cur] ?? [];
+    $short = array_filter(extra_events('active'), 'is_short');
+    $later = array_filter(extra_events('upcoming'), fn($e) => is_short($e) && substr($e['starts_at'], 0, 10) === today());
     ?>
 <section class="now" aria-labelledby="teraz">
   <div class="now-head"><h2 id="teraz">Teraz w grze</h2><p>do <?= slot_end()->format('H:i') ?>, zostało <?= countdown(slot_end()->format('Y-m-d H:i')) ?></p></div>
-  <?php if (!$list): ?><p class="muted">W planie tygodnia nie ma teraz żadnego eventu.</p><?php endif ?>
+  <?php if (!$list && !$short): ?><p class="muted">W planie tygodnia nie ma teraz żadnego eventu.</p><?php endif ?>
   <div class="now-list">
-  <?php foreach ($list as $e): ?>
+  <?php foreach (array_merge($short, $list) as $e): ?>
     <article>
       <?= event_link($e, icon($e['image'], $e['name'], 'slot-l') . '<strong>' . h($e['name']) . '</strong>') ?>
-      <div><p><?= h($e['summary']) ?></p><?= focus_tag($e) ?>
-      <?php $it = array_slice(array_filter(event_items($e), fn($i) => $i['name'] !== $e['name']), 0, 6); if ($it): ?>
+      <div><p><?= h($e['summary']) ?></p><?php if ($e['kind'] === 'extra'): ?><p class="small">Do <?= (new DateTime($e['ends_at']))->format('H:i') ?>, zostało <?= countdown($e['ends_at']) ?></p><?php endif ?><?= focus_tag($e) ?>
+      <?php $it = array_slice(array_filter(event_items($e), fn($i) => $i['name'] !== $e['name'] && ($i['image'] === '' || $i['image'] !== $e['image'])), 0, 6); if ($it): ?>
         <div class="loot" aria-label="Przykładowa zawartość"><?php foreach ($it as $i) echo '<span title="' . h($i['name']) . '">' . icon($i['image'], $i['name']) . '<span class="vh">' . h($i['name']) . '</span></span>' ?></div>
       <?php endif ?></div>
     </article>
   <?php endforeach ?>
   </div>
+  <?php foreach ($later as $e): ?><p class="later">Dziś od <?= (new DateTime($e['starts_at']))->format('H:i') ?>: <?= event_link($e, '<strong>' . h($e['name']) . '</strong>') ?>, za <?= countdown($e['starts_at']) ?></p><?php endforeach ?>
   <ol class="strip" aria-label="Plan na dziś">
   <?php foreach (SLOTS as $k => [$a, $b]): $on = $k === $cur; $done = $on ? ((now()->getTimestamp() - now()->setTime($a, 0)->getTimestamp()) / (($b - $a) * 3600) * 100) : 0; ?>
     <li class="<?= $on ? 'on' : ($k < $cur ? 'past' : '') ?>"<?= $on ? ' style="--p:' . round($done, 1) . '%" aria-current="time"' : '' ?>>

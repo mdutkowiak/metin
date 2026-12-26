@@ -125,3 +125,4 @@ dialog{border:1px solid #6d8f99;background:var(--panel);color:inherit;padding:1.
 .week th:first-child,.week td{display:block;width:auto;border:0;padding:.3rem .7rem}.week th{font:600 1.35rem Grenze,serif}.week td::before{content:attr(data-l);color:var(--mgla);font-weight:700;display:block;margin-bottom:.3rem}}
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:o .16s ease-out}@keyframes o{from{opacity:0;transform:scale(.98)}}}
 .char-top .orbs{margin-bottom:.5rem}.uriel>*{white-space:nowrap}.char-top .orb{--s:1.5rem}
+.later{background:var(--ciemne);border-left:4px solid var(--zloto);padding:.6rem .9rem;max-width:none;margin-bottom:1.2rem}.now-list .ev strong{overflow-wrap:break-word}

@@ -7,7 +7,7 @@ page_top('Eventy i daty', 'eventy'); ?>
 <?php foreach (['zarobek' => 'Na tym zarobisz', 'exp' => 'To przyspieszy expienie'] as $k => $t): ?>
 <div class="card"><h3><?= $t ?></h3><ul class="focus">
 <?php foreach (array_filter(array_merge($ev, extra_events('active')), fn($e) => $e['focus'] === $k) as $e): ?>
-<li><?= event_link($e, icon($e['image'], $e['name']) . '<strong>' . h($e['name']) . '</strong>') ?><p><?= h($e['focus_note']) ?></p><p class="muted small"><?= h($e['kind'] === 'weekly' ? event_when($e) : 'Do ' . pl_date($e['ends_at'])) ?></p></li>
+<li><?= event_link($e, icon($e['image'], $e['name']) . '<strong>' . h($e['name']) . '</strong>') ?><p><?= h($e['focus_note']) ?></p><p class="muted small"><?= h($e['kind'] === 'weekly' ? event_when($e) : 'Do ' . pl_date($e['ends_at'], is_short($e))) ?></p></li>
 <?php endforeach ?></ul></div>
 <?php endforeach ?></div>
 <p class="muted small">Oznaczenie „Zarobek” mają eventy, z których przedmiotami można handlować lub które dają Yang. Strona nie zna cen z Twojego serwera, więc sprawdź je przed sprzedażą. Przedmioty z dopiskiem (n) nie nadają się do handlu.</p></section>
@@ -24,7 +24,7 @@ page_top('Eventy i daty', 'eventy'); ?>
 <section aria-labelledby="extra"><h2 id="extra">Eventy dodatkowe</h2>
 <div class="scroll"><table class="stack"><thead><tr><th>Event</th><th>Od</th><th>Do</th><th>Od poziomu</th><th>W skrócie</th></tr></thead><tbody>
 <?php foreach (['active' => 'trwa', 'upcoming' => 'wkrótce', 'past' => 'zakończony'] as $w => $st) foreach (extra_events($w) as $e): ?>
-<tr<?= $w === 'past' ? ' class="past"' : '' ?>><th scope="row"><?= event_link($e, icon($e['image'], $e['name'], 'slot-s') . '<span>' . h($e['name']) . '</span>') ?> <small class="st st-<?= $w ?>"><?= $st ?></small></th><td data-l="Od"><?= pl_date($e['starts_at']) ?></td><td data-l="Do"><?= pl_date($e['ends_at']) ?></td><td data-l="Od poziomu"><?= $e['min_level'] ?: 'każdy' ?></td><td data-l="W skrócie"><?= h($e['summary']) ?></td></tr>
+<tr<?= $w === 'past' ? ' class="past"' : '' ?>><th scope="row"><?= event_link($e, icon($e['image'], $e['name'], 'slot-s') . '<span>' . h($e['name']) . '</span>') ?> <small class="st st-<?= $w ?>"><?= $st ?></small></th><td data-l="Od"><?= pl_date($e['starts_at'], is_short($e)) ?></td><td data-l="Do"><?= pl_date($e['ends_at'], is_short($e)) ?></td><td data-l="Od poziomu"><?= $e['min_level'] ?: 'każdy' ?></td><td data-l="W skrócie"><?= h($e['summary']) ?></td></tr>
 <?php endforeach ?></tbody></table></div></section>
 
 <div class="cols" id="daty">

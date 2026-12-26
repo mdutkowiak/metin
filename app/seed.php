@@ -110,3 +110,26 @@ function seed(PDO $d): void {
         ['2027-03-03 09:00', 'Koniec rejestracji transferu', 'Tego samego dnia odbywa się druga tura transferów. Po tej godzinie nie zgłosisz już postaci.', 1],
     ] as $r) $dt->execute($r);
 }
+
+/** Ogłoszenie z forum „Nasze świąteczne eventy” (24–26.12.2026). Dopisywane także do istniejącej bazy. */
+function seed_xmas_2026(PDO $d): void {
+    $forum = 'https://board.pl.metin2.gameforge.com/index.php?thread/180007-nasze-%C5%9Bwi%C4%85teczne-eventy/';
+    $box = 'https://pl-wiki.metin2.gameforge.com/images/5/5c/Szkatu%C5%82ka_Blasku_Ksi%C4%99%C5%BCyca.png';
+    $s = $d->prepare("INSERT INTO events (kind, name, image, link, summary, details, items, focus, focus_note, min_level, starts_at, ends_at) VALUES ('extra', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    $has = $d->prepare("SELECT 1 FROM events WHERE name = ? AND starts_at = ?");
+    foreach ([
+        ['Świąteczny dopalacz PD i łupów', '', '+50% PD i +20% dropów od 18:00 do 22:00.',
+            "Dopalacz działa przez trzy wieczory, zawsze od 18:00 do 22:00:\n- 24 grudnia,\n- 25 grudnia,\n- 26 grudnia.\nW tym czasie dostajesz 50% więcej doświadczenia i 20% więcej łupów.",
+            '', 'exp', 'Cztery godziny z dodatkowym doświadczeniem. Zaplanuj na nie dłuższe expienie.', 0, '2026-12-26 18:00', '2026-12-26 22:00'],
+        ['Świąteczne Szkatuły Blasku Księżyca', $box, 'Szkatuły wypadają z przeciwników na wszystkich mapach.',
+            "Zwykle szkatuły wypadają w weekendy dopiero od 20:00. Tego dnia zaczynają już od 12:00.\n- Można nimi handlować i łączyć je w stosy do 200 sztuk.\n- Zawierają losowe przedmioty, m.in. Kulę Błogosławieństwa i Zwój Błogosławieństwa.",
+            "Szkatułka Blasku Księżyca | $box", 'zarobek', '10 godzin ze szkatułami, które można sprzedać. Zbierasz je przy okazji expienia.', 0, '2026-12-26 12:00', '2026-12-26 22:00'],
+        ['Gorączka Metin', '', 'Niszcz kamienie Metin i przywołuj trudnych bossów.',
+            "Zniszcz 5 kamieni Metin ze swojego przedziału poziomów, a dostaniesz zwój wyzwania.\nZwój przywołuje specjalny kamień Metin. Po jego zniszczeniu pojawia się wyjątkowo trudny przeciwnik, np. Beran-Setaou, Jotun Thrym albo Tajemniczy Mnich.",
+            '', 'zarobek', '', 30, '2026-12-25 00:00', '2026-12-25 23:59'],
+    ] as [$name, $img, $sum, $det, $items, $focus, $note, $lvl, $from, $to]) {
+        $has->execute([$name, $from]);
+        if (!$has->fetchColumn()) $s->execute([$name, $img, $forum, $sum, $det, $items, $focus, $note, $lvl, $from, $to]);
+        $has->closeCursor();
+    }
+}
