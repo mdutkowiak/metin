@@ -61,6 +61,10 @@ Bez SMTP konta powstają od razu, a liczba prób jest ograniczona.
 
 Istniejące konto połączysz z Google w zakładce Konto. Strona prosi Google tylko o adres e-mail.
 
+## Metiny
+
+Mapy, obszary i domyślne czasy są w `app/maps.php`. Długość odliczania i widoczność map zmienisz w panelu, w dziale Metiny.
+
 ## Aktualizacja
 
 ```sh

@@ -19,7 +19,7 @@ function page_top(string $title, string $active = '', string $cls = ''): void {
   <a class="brand" href="<?= url() ?>"><?= orbs(100, false, 'orbs-s') ?><span><?= h(setting('server_name')) ?></span></a>
   <?php if ($u): ?>
   <nav aria-label="Menu główne">
-    <?php foreach (['' => 'Start', 'eventy' => 'Eventy i daty', 'konto' => 'Konto'] + ($u['is_admin'] ? ['admin' => 'Panel'] : []) as $k => $t): ?>
+    <?php foreach (['' => 'Start', 'metiny' => 'Metiny', 'eventy' => 'Eventy i daty', 'konto' => 'Konto'] + ($u['is_admin'] ? ['admin' => 'Panel'] : []) as $k => $t): ?>
     <a href="<?= url($k) ?>"<?= $k === $active ? ' aria-current="page"' : '' ?>><?= $t ?></a>
     <?php endforeach ?>
     <form method="post" action="<?= url('wyloguj') ?>"><?= csrf_field() ?><button class="link">Wyloguj</button></form>

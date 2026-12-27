@@ -1,5 +1,5 @@
 <?php
-$tabs = ['' => 'Statystyki', 'eventy' => 'Eventy', 'daty' => 'Daty', 'gracze' => 'Gracze', 'serwer' => 'Serwer'];
+$tabs = ['' => 'Statystyki', 'eventy' => 'Eventy', 'daty' => 'Daty', 'metiny' => 'Metiny', 'gracze' => 'Gracze', 'serwer' => 'Serwer'];
 $tab = get('z'); if (!isset($tabs[$tab])) $tab = '';
 $me = (int)user()['id']; $here = url('admin', $tab ? ['z' => $tab] : []);
 $edit = null;
@@ -52,6 +52,14 @@ if ($isPost) {
                 $id ? q('UPDATE dates SET at=?, title=?, note=?, important=? WHERE id=?', [...$v, $id]) : q('INSERT INTO dates (at, title, note, important) VALUES (?,?,?,?)', $v);
                 flash('Data zapisana.');
             }
+        }
+        redirect($here);
+    } elseif ($tab === 'metiny') {
+        if ($a === 'clear' && isset(METIN_MAPS[post('map')])) { q('DELETE FROM metin_marks WHERE map = ?', [post('map')]); flash('Znaczniki usunięte: ' . METIN_MAPS[post('map')]['name'] . '.'); }
+        elseif ($a === 'save') {
+            $c = []; $bad = false;
+            foreach (METIN_MAPS as $k => $m) { $v = filter_var($_POST['min'][$k] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 600]]); if ($v === false) $bad = true; $c[$k] = ['minutes' => $v, 'hidden' => empty($_POST['show'][$k])]; }
+            if ($bad) flash('Czas musi być liczbą od 1 do 600 minut.', 'err'); else { set_setting('metiny', json_encode($c)); flash('Ustawienia metinów zapisane. Nowe czasy działają od następnego odliczania.'); }
         }
         redirect($here);
     } elseif ($tab === 'gracze') {
@@ -118,7 +126,7 @@ $week = shift_day(today(), -6); $pp = []; foreach ($chars as [$c, $p]) foreach (
 </dl>
 <div class="cols"><section class="card"><h2>Odsłony graczy, ostatnie 30 dni</h2><?= bars($views, 'Odsłony zalogowanych graczy w ostatnich 30 dniach') ?></section>
 <section class="card"><h2>Gracze, ostatnie 30 dni</h2><?= bars($uniq, 'Liczba zalogowanych graczy w ostatnich 30 dniach') ?></section></div>
-<section><h2>Strony najczęściej otwierane przez graczy</h2><?php $names = ['start' => 'Start', 'login' => 'Logowanie', 'rejestracja' => 'Nowe konto', 'haslo' => 'Przypomnienie hasła', 'nowe-haslo' => 'Nowe hasło', 'postac' => 'Strona postaci', 'eventy' => 'Eventy i daty', 'event' => 'Szczegóły eventu', 'konto' => 'Konto']; ?>
+<section><h2>Strony najczęściej otwierane przez graczy</h2><?php $names = ['start' => 'Start', 'login' => 'Logowanie', 'rejestracja' => 'Nowe konto', 'haslo' => 'Przypomnienie hasła', 'nowe-haslo' => 'Nowe hasło', 'postac' => 'Strona postaci', 'eventy' => 'Eventy i daty', 'event' => 'Szczegóły eventu', 'metiny' => 'Metiny', 'konto' => 'Konto']; ?>
 <div class="scroll"><table><thead><tr><th>Strona</th><th class="n">Odsłony, 30 dni</th></tr></thead><tbody><?php foreach (rows("SELECT page, SUM(n) v FROM hits WHERE day >= ? AND page NOT IN $guestPages GROUP BY page ORDER BY v DESC", [$from]) as $x) echo '<tr><td>' . h($names[$x['page']] ?? $x['page']) . '</td><td class="n">' . num((float)$x['v']) . '</td></tr>' ?></tbody></table></div></section>
 <section><h2>Wejścia niezalogowanych</h2><p>Dzisiaj: <b><?= num((float)$g['d']) ?></b>, w ostatnich 30 dniach: <b><?= num((float)$g['m']) ?></b>.</p>
 <p class="muted small">To otwarcia stron logowania, zakładania konta i przypomnienia hasła. Są wśród nich boty, które odwiedzają każdą publiczną stronę.</p></section>
@@ -162,6 +170,13 @@ $form = function (array $x) use ($dt, $here) { ?>
 <section class="card wide-form"><h2>Dodaj datę</h2><?php $form(['id' => 0, 'at' => '', 'title' => '', 'note' => '', 'important' => 0]) ?></section>
 <section class="wide-form"><h2>Zapisane daty</h2><?php foreach (rows('SELECT * FROM dates ORDER BY at') as $x): ?><details class="line"><summary><?= pl_date($x['at'], true) ?>: <?= h($x['title']) ?></summary><?php $form($x) ?>
 <form method="post" action="<?= $here ?>" data-confirm="Usunąć datę „<?= h($x['title']) ?>”?"><?= csrf_field() ?><input type="hidden" name="a" value="delete"><input type="hidden" name="id" value="<?= (int)$x['id'] ?>"><button class="link danger">Usuń datę</button></form></details><?php endforeach ?></section>
+
+<?php elseif ($tab === 'metiny'): $mc = metin_config(); $cnt = array_column(rows('SELECT map, COUNT(*) n FROM metin_marks GROUP BY map'), 'n', 'map'); ?>
+<section class="card wide-form"><h2>Mapy i czas odradzania</h2><p>Czas to długość odliczania po kliknięciu kanału. Domyślne wartości pochodzą z angielskiej wiki.</p>
+<form method="post" action="<?= $here ?>" id="mczas"><?= csrf_field() ?><input type="hidden" name="a" value="save"></form>
+<table class="pick"><thead><tr><th>Mapa</th><th>Minuty</th><th>Widoczna</th><th>Znaczniki</th></tr></thead><tbody><?php foreach (METIN_MAPS as $k => $m): ?><tr><th scope="row"><?= h($m['name']) ?></th><td><input form="mczas" name="min[<?= $k ?>]" inputmode="numeric" value="<?= metin_minutes($k) ?>" aria-label="Minuty, <?= h($m['name']) ?>"></td><td><input form="mczas" type="checkbox" name="show[<?= $k ?>]" value="1" aria-label="Widoczna, <?= h($m['name']) ?>"<?= empty($mc[$k]['hidden']) ? ' checked' : '' ?>></td>
+<td><?= (int)($cnt[$k] ?? 0) ?><?php if (!empty($cnt[$k])): ?> <form method="post" action="<?= $here ?>" class="inl" data-confirm="Usunąć wszystkie znaczniki graczy z mapy <?= h($m['name']) ?>? Tego nie da się cofnąć."><?= csrf_field() ?><input type="hidden" name="a" value="clear"><input type="hidden" name="map" value="<?= $k ?>"><button class="link">Usuń</button></form><?php endif ?></td></tr><?php endforeach ?></tbody></table>
+<button class="btn" form="mczas">Zapisz ustawienia</button></section>
 
 <?php elseif ($tab === 'gracze'): ?>
 <?php if (isset($_SESSION['link'])): [$ln, $lu] = $_SESSION['link']; unset($_SESSION['link']); ?><section class="card wide-form"><h2>Link dla gracza <?= h($ln) ?></h2><p>Wyślij go tylko tej osobie. Działa 24 godziny i można go użyć raz.</p><input class="copy" readonly value="<?= h($lu) ?>" aria-label="Link do ustawienia hasła"></section><?php endif ?>

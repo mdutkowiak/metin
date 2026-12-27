@@ -52,6 +52,16 @@ function db(): PDO {
         }
         $pdo->exec('COMMIT');
     }
+    if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 5) {
+        $pdo->exec('BEGIN IMMEDIATE');
+        if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 5) {
+            $pdo->exec('CREATE TABLE metin_timers (map TEXT NOT NULL, ch INTEGER NOT NULL, until INTEGER NOT NULL, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL, PRIMARY KEY (map, ch))');
+            $pdo->exec('CREATE TABLE metin_marks (id INTEGER PRIMARY KEY AUTOINCREMENT, map TEXT NOT NULL, stone TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, created TEXT NOT NULL)');
+            $pdo->exec('CREATE INDEX i_marks ON metin_marks(map)');
+            $pdo->exec('PRAGMA user_version = 6');
+        }
+        $pdo->exec('COMMIT');
+    }
     return $pdo;
 }
 /** Jednorazowy kod do założenia konta administratora, zapisany obok bazy. */

@@ -94,6 +94,7 @@
     catch (x) { if (x === 401) location.reload(); else { b.disabled = false; alert(typeof x === 'string' ? x : 'Nie udało się połączyć ze stroną. Spróbuj jeszcze raz.'); } }
   });
   document.addEventListener('click', e => { if (e.target.closest('[data-bell]')) { audio().resume().then(ring); } else if (bonus.length) audio(); });
+  document.addEventListener('dzwonek', () => { const c = audio(); c.state === 'running' ? ring() : c.resume().then(ring); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.dataset.bonus) api().then(watch).catch(() => {}); });
   if (bonus.length) audio(); showUnlock();
 

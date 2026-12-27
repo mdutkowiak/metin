@@ -3,7 +3,7 @@ declare(strict_types=1);
 date_default_timezone_set('Europe/Warsaw');
 mb_internal_encoding('UTF-8');
 ini_set('display_errors', '0');
-foreach (['lib', 'db', 'exp', 'events', 'auth', 'mail', 'ui', 'uriel', 'totp', 'google'] as $f) require __DIR__ . "/app/$f.php";
+foreach (['lib', 'db', 'exp', 'events', 'auth', 'mail', 'ui', 'uriel', 'totp', 'google', 'metiny'] as $f) require __DIR__ . "/app/$f.php";
 
 header("Content-Security-Policy: default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'self'" . (google_on() ? ' ' . preg_replace('~^(https?://[^/]+).*~', '$1', cfg('google_auth')) : '') . "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
 header('X-Content-Type-Options: nosniff');
@@ -27,7 +27,7 @@ if ($isPost) {
 if (!val('SELECT 1 FROM users LIMIT 1')) { require __DIR__ . '/app/views/start.php'; exit; }
 
 $guest = ['login', 'kod', 'rejestracja', 'potwierdz', 'google-nowe', 'haslo', 'nowe-haslo'];
-$member = ['' => 'home', 'postac' => 'character', 'eventy' => 'events', 'event' => 'event', 'konto' => 'account', 'admin' => 'admin', 'uriel' => 'uriel'];
+$member = ['' => 'home', 'postac' => 'character', 'eventy' => 'events', 'event' => 'event', 'konto' => 'account', 'admin' => 'admin', 'uriel' => 'uriel', 'metiny' => 'metiny'];
 if ($page === 'wyloguj') { if ($isPost) { logout_user(); flash('Wylogowano.'); } redirect(url()); }
 if ($page === 'google') { require __DIR__ . '/app/views/google.php'; exit; }
 if (in_array($page, $guest, true)) {
@@ -37,11 +37,11 @@ if (in_array($page, $guest, true)) {
 }
 if (!isset($member[$page])) { http_response_code(404); $page = ''; if (user()) { flash('Nie ma takiej strony.', 'err'); redirect(url()); } }
 if (!user()) {
-    if ($page === 'uriel') { http_response_code(401); exit; }
+    if ($page === 'uriel' || ($page === 'metiny' && isset($_SERVER['HTTP_X_METIN']))) { http_response_code(401); exit; }
     if ($page !== '' && !$isPost) $_SESSION['back'] = url($page, array_diff_key(array_filter($_GET, 'is_string'), ['s' => 1, 'okno' => 1]));
     if ($page !== '') redirect(url('login'));
     track('login'); $page = 'login'; require __DIR__ . '/app/views/guest.php'; exit;
 }
 if ($page === 'admin' && !user()['is_admin']) { flash('Ta część jest tylko dla administratora.', 'err'); redirect(url()); }
-if (!$isPost && !in_array($page, ['admin', 'uriel'], true)) track($page === '' ? 'start' : $page);
+if (!$isPost && !in_array($page, ['admin', 'uriel'], true) && !isset($_SERVER['HTTP_X_METIN'])) track($page === '' ? 'start' : $page);
 require __DIR__ . '/app/views/' . $member[$page] . '.php';
