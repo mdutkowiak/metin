@@ -76,6 +76,11 @@ function db(): PDO {
         }
         $pdo->exec('COMMIT');
     }
+    if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 7) {
+        $pdo->exec('BEGIN IMMEDIATE');
+        if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 7) { require_once __DIR__ . '/seed.php'; seed_newyear_2027($pdo); $pdo->exec('PRAGMA user_version = 8'); }
+        $pdo->exec('COMMIT');
+    }
     return $pdo;
 }
 /** Jednorazowy kod do założenia konta administratora, zapisany obok bazy. */

@@ -103,7 +103,7 @@ function event_body(array $e): void { ?>
   <?php if ($e['focus_note']): ?><p class="hint"><?= focus_tag($e) ?> <?= h($e['focus_note']) ?></p><?php endif ?>
   <?= rich($e['details']) ?>
   <?php if ($it = event_items($e)): ?><h2>Co można zdobyć</h2><ul class="items"><?php foreach ($it as $i) echo '<li>' . icon($i['image'], $i['name']) . h($i['name']) . '</li>' ?></ul><?php endif ?>
-  <?php if ($l = safe_url($e['link'])): ?><p><a href="<?= h($l) ?>" target="_blank" rel="noopener">Pełny opis na wiki</a></p><?php endif ?>
+  <?php if ($l = safe_url($e['link'])): ?><p><a href="<?= h($l) ?>" target="_blank" rel="noopener"><?= str_contains($l, '//board.') ? 'Ogłoszenie na forum' : (str_contains($l, '//play.') ? 'Strona Twitch Drops' : 'Pełny opis na wiki') ?></a></p><?php endif ?>
 </article>
 <?php }
 function field(string $label, string $name, string $value = '', string $type = 'text', string $attr = '', string $hint = ''): string {

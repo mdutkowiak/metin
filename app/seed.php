@@ -133,3 +133,75 @@ function seed_xmas_2026(PDO $d): void {
         $has->closeCursor();
     }
 }
+
+/** Ogłoszenia „Wspaniałe eventy na Nowy Rok” i „Metin2 kończy 20 lat” (28.12.2026) oraz strona Twitch Drops. Dopisywane także do istniejącej bazy. */
+function seed_newyear_2027(PDO $d): void {
+    $forumNy = 'https://board.pl.metin2.gameforge.com/index.php?thread/180008-wspania%C5%82e-eventy-na-nowy-rok/';
+    $forum20 = 'https://board.pl.metin2.gameforge.com/index.php?thread/180020-metin2-ko%C5%84czy-20-lat-przegl%C4%85d-nagr%C3%B3d-jubileuszowych/';
+    $drops = 'https://play.metin2.gameforge.com/twitchdrops';
+    $w = 'https://pl-wiki.metin2.gameforge.com/images/';
+    $img = [
+        'title' => $w . '8/8d/Tytu%C5%82_%28System_Tytu%C5%82%C3%B3w%29.png', 'chest' => $w . '8/85/Skrzynia_Jubileuszowa.png', 'fire' => $w . '9/91/Fajerwerki.png',
+        'loot' => $w . '2/29/Przepustka_%C5%81upu.png', 'deer' => $w . 'c/c2/Renifer_%C5%9Bnie%C5%BCycy_%28piecz%C4%99%C4%87%29.png', 'smith' => $w . 'e/e6/Kamie%C5%84_Kowala.png',
+        'rit' => $w . '2/2c/Kamie%C5%84_Rytualny.png', 'sm' => $w . '4/4a/Kupon_SM_%28100%29.png', 'flame' => $w . '1/19/Smoczy_P%C5%82omie%C5%84.png',
+        'ring' => $w . 'b/b9/Pier%C5%9Bcie%C5%84_Do%C5%9Bwiadczenia.png', 'nazar' => $w . '5/51/Amulet_Nazara.png', 'manni' => $w . '9/91/Manni_%28piecz%C4%99%C4%87%29.png',
+        'bonsai' => $w . 'c/c5/Bonsai_%28piecz%C4%99%C4%87%29.png', 'gloves' => $w . '3/3f/R%C4%99kawice_Z%C5%82odzieja.png', 'tp' => $w . 'c/c3/Kamie%C5%84_Teleportacji.png',
+        'ench' => $w . '9/9a/Zaczarowanie_Przedmiotu.png', 'spiral' => $w . 'e/e7/Spirala_Czasu_%2830%25%29.png', 'shop' => $w . 'f/f0/Osobisty_Sklepik_Premium.png',
+        'auto' => $w . '2/22/Auto_%C5%81owy.png', 'enasir' => $w . '1/15/Dozorca_Enasir_%28h%29.png', 'orison' => 'https://en-wiki.metin2.gameforge.com/images/6/61/Orison.png',
+    ];
+    $items = fn(array $l) => implode("\n", array_map(fn($n, $k) => $k === '' ? $n : "$n | {$img[$k]}", array_keys($l), $l));
+    $how = "\nJak odebrać:\n- połącz konto Metin2 z Twitchem: w kliencie Gameforge wybierz Metin2, konto i „Twitch Linking” (menu z trzema kropkami),\n- oglądaj dowolny stream Metin2 z włączonymi dropami, czas z różnych kanałów się sumuje,\n- odbierz nagrodę w ekwipunku dropów na Twitchu najpóźniej 24 godziny po końcu kampanii,\n- przedmiot trafi do magazynu Item-Shopu i tam przypiszesz go postaci.\nJedno konto Twitch łączy się z jednym kontem gry, więc wybierz właściwe. Nazwy z angielskim dopiskiem w nawiasie są przetłumaczone przez nas.";
+    $raffle = "\nLosowania na żywo:\n- odbywają się tylko na Twitchu, kilka razy podczas streamu,\n- na stronie łączenia konta zaznacz nowe pole zgody na losowania, także gdy konto jest już połączone,\n- konto gry musi być założone przed 1 grudnia 2026, mieć postać na co najmniej 75 poziomie i nie może być zablokowane,\n- na jedno konto przypada najwyżej jedna wygrana dziennie, a potwierdzenie przychodzi pocztą w grze.";
+
+    // Tombola była już wpisana z datą z wiki. Oficjalne ogłoszenie podaje 26 stycznia i nazwę edycji.
+    $tom = ['Tombola Gwiazdy Polarnej', $img['title'], $forumNy, 'Codzienne losy w Item-Shopie. Główna nagroda: stały tytuł Gwiazda Polarna.',
+        "Losy odbierasz i kupujesz w Item-Shopie w grze. Nowy dzień zaczyna się o 0:00.\n- Darmowy los dostajesz raz dziennie na konto, jeśli masz ukończone Badanie Biologa 1.\n- Dokupić możesz do 10 losów dziennie: od 24 do 81 SZ. Losy na następny dzień są tańsze, od 22 do 61 SZ.\n- Każdy los coś daje: przedmiot albo Symbol Szczęścia. Trzy symbole wymieniasz na nagrodę zależną od sumy punktów.\n- Tytuł Gwiazda Polarna jest za 26–27 punktów, a najwyższa nagroda, Smoczy Płomień, za 43–45.\nWygrane dnia znane do tej pory:\n- 29 grudnia: Kupon SM (100),\n- 30 grudnia: Magiczny Kamień.\nKolejne pojawiają się na bieżąco na wiki.",
+        $items(['Tytuł: Gwiazda Polarna' => 'title', 'Smoczy Płomień' => 'flame', 'Kupon SM (100)' => 'sm', 'Przepustka Łupu (7 dni)' => 'loot', 'Renifer śnieżycy (15 dni)' => 'deer', 'Kamień Kowala' => 'smith', 'Kamień Rytualny' => 'rit']),
+        '2026-12-25 05:00', '2027-01-26 23:59'];
+    $d->prepare("UPDATE events SET name = ?, image = ?, link = ?, summary = ?, details = ?, items = ?, starts_at = ?, ends_at = ? WHERE kind = 'extra' AND name = 'Zimowa Tombola'")->execute($tom);
+    $d->exec("UPDATE dates SET at = '2027-01-26 23:59', title = 'Koniec Tomboli Gwiazdy Polarnej' WHERE title = 'Koniec Zimowej Tomboli'");
+
+    $s = $d->prepare("INSERT INTO events (kind, name, image, link, summary, details, items, starts_at, ends_at, focus, focus_note, min_level) VALUES ('extra', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
+    $has = $d->prepare("SELECT 1 FROM events WHERE name = ?");
+    foreach ([
+        [...$tom, '', ''],
+        ['Fajerwerki Metin2', $img['fire'], $forumNy, 'Kolorowe fajerwerki na powitanie 2027 roku.',
+            "Pokaz fajerwerków w grze z okazji Sylwestra i Nowego Roku.\n- Ogłoszenie nie wspomina o żadnych nagrodach ani bonusach, to event do oglądania.",
+            '', '2026-12-29 00:00', '2027-01-01 23:59', '', ''],
+        ['Jubileusz: misje przygotowawcze', $img['chest'], $forum20, 'Misje dla wszystkich graczy przed 20. urodzinami Metin2.',
+            "Misje przygotowawcze są dostępne w grze od 4 stycznia.\n- Od 8 do 10 stycznia dochodzą trzy misje specjalne. Odblokujesz je przez Twitch Drops, po jednej na dzień streamu.\n- Od 12 stycznia pojawią się kolejne misje, razem z nowym eventem jubileuszowym.\nGameforge nie podał, na czym polegają misje, co dają ani kiedy się kończą. Data końca tutaj to dzień przed startem nowego eventu.",
+            '', '2027-01-04 00:00', '2027-01-11 23:59', '', ''],
+        ['Twitch Drops przed jubileuszem', $img['ring'], $drops, 'Siedem nagród za łącznie 8 godzin oglądania streamów Metin2.',
+            "Łączny czas oglądania i nagrody:\n- 1 godz.: Pierścień Doświadczenia (3 dni),\n- 2 godz.: 3x Orison, zmienia bonusy 6 i 7,\n- 3 godz.: Przepustka Łupu (7 dni),\n- 5 godz.: Bonsai, zwierzak zbierający łup (7 dni),\n- 6 godz.: Fragment pieczęci (Seal Fragment) i wierzchowiec Manni (5 dni),\n- 7 godz.: Błogosławieństwo taoisty (Taoist Blessing, 7 dni) i Amulet Nazara (7 dni),\n- 8 godz.: Aura maski I (Mask Aura I)." . $how,
+            $items(['Pierścień Doświadczenia (3 dni)' => 'ring', 'Orison x3' => 'orison', 'Przepustka Łupu (7 dni)' => 'loot', 'Bonsai (7 dni)' => 'bonsai', 'Manni (5 dni)' => 'manni', 'Amulet Nazara (7 dni)' => 'nazar']),
+            '2027-01-04 12:00', '2027-01-11 10:00', 'exp', 'Po godzinie oglądania masz Pierścień Doświadczenia, a po siedmiu Amulet Nazara z +50% PD.'],
+        ['Stream jubileuszowy, dzień 1', $img['chest'], $drops, 'Drops za 1,5 godziny oglądania i losowania nagród na żywo.',
+            "Oficjalny stream trwa od 14:00 do 16:00. Dropy zbierasz do 23:59.\nŁączny czas oglądania i nagrody:\n- 30 min: Dozorca Enasir (3 dni),\n- 45 min: 25x Kamień Teleportacji i Eliksir żelaznego smoka S (Iron Dragon Elixir),\n- 1 godz.: 3x Skrzynia Jubileuszowa,\n- 1 godz. 30 min: 3x Zaczarowanie Przedmiotu i Amulet Nazara (3 dni).\nTego dnia przez Twitch Drops odblokujesz też pierwszą misję specjalną." . $raffle . $how,
+            $items(['Dozorca Enasir (3 dni)' => 'enasir', 'Kamień Teleportacji x25' => 'tp', 'Skrzynia Jubileuszowa x3' => 'chest', 'Zaczarowanie Przedmiotu x3' => 'ench', 'Amulet Nazara (3 dni)' => 'nazar']),
+            '2027-01-08 14:00', '2027-01-08 23:59', 'rozwoj', 'Półtorej godziny oglądania daje komplet nagród z tego dnia.'],
+        ['Stream jubileuszowy, dzień 2', $img['chest'], $drops, 'Drops za 1,5 godziny oglądania i losowania nagród na żywo.',
+            "Oficjalny stream trwa od 14:00 do 16:00. Dropy zbierasz do 23:59.\nŁączny czas oglądania i nagrody:\n- 30 min: Osobisty Sklepik Premium (3 dni),\n- 45 min: 25x Kamień Teleportacji i Spirala Czasu (30%), skraca czekanie u Biologa,\n- 1 godz.: 3x Skrzynia Jubileuszowa,\n- 1 godz. 30 min: Rękawice Złodzieja (3 dni) i Auto Łowy (3 dni).\nTego dnia przez Twitch Drops odblokujesz też drugą misję specjalną." . $raffle . $how,
+            $items(['Osobisty Sklepik Premium (3 dni)' => 'shop', 'Kamień Teleportacji x25' => 'tp', 'Spirala Czasu (30%)' => 'spiral', 'Skrzynia Jubileuszowa x3' => 'chest', 'Rękawice Złodzieja (3 dni)' => 'gloves', 'Auto Łowy (3 dni)' => 'auto']),
+            '2027-01-09 14:00', '2027-01-09 23:59', 'zarobek', 'Rękawice Złodzieja zwiększają drop, a sklepik ułatwia sprzedaż. Razem 1,5 godziny oglądania.'],
+        ['Stream jubileuszowy, dzień 3', $img['chest'], $drops, 'Pierwszy pokaz nowego eventu, Drops i losowania na żywo.',
+            "Oficjalny stream trwa od 14:00 do 16:00. Dropy zbierasz do 23:59.\nTego dnia Gameforge pokaże nowy event jubileuszowy, który rusza 12 stycznia.\nŁączny czas oglądania i nagrody:\n- 30 min: Handlarz Enasir (Merchant Enasir, 3 dni),\n- 45 min: 25x Kamień Teleportacji i Orison,\n- 1 godz.: 3x Skrzynia Jubileuszowa,\n- 1 godz. 30 min: 3x Zaczarowanie Przedmiotu i Eliksir białego smoka S (White Dragon Elixir).\nTego dnia przez Twitch Drops odblokujesz też trzecią misję specjalną." . $raffle . $how,
+            $items(['Kamień Teleportacji x25' => 'tp', 'Orison' => 'orison', 'Skrzynia Jubileuszowa x3' => 'chest', 'Zaczarowanie Przedmiotu x3' => 'ench']),
+            '2027-01-10 14:00', '2027-01-10 23:59', 'rozwoj', 'Półtorej godziny oglądania daje komplet nagród z tego dnia.'],
+        ['Event jubileuszowy: 20 lat Metin2', $img['chest'], $forum20, 'Nowy event w grze i kolejne misje od 12 stycznia.',
+            "12 stycznia 2027 mija 20 lat Metin2. Tego dnia rusza nowy event jubileuszowy z nagrodami, a z nim kolejne misje.\n- Szczegóły Gameforge pokaże na streamie w niedzielę 10 stycznia.\n- Godziny startu i daty końca jeszcze nie podano. Koniec ustawiony tutaj na 31 stycznia to na razie data końca kampanii Twitch Drops.",
+            '', '2027-01-12 00:00', '2027-01-31 23:59', '', ''],
+        ['Twitch Drops po jubileuszu', $img['gloves'], $drops, 'Siedem nagród za łącznie 8 godzin oglądania streamów Metin2.',
+            "Łączny czas oglądania i nagrody:\n- 1 godz.: Esencja pradawnego smoka (Ancient Dragon Essence) i Eliksir białego smoka S (White Dragon Elixir),\n- 2 godz.: Esencja pradawnego smoka i Rękawice Złodzieja (7 dni),\n- 3 godz.: Esencja pradawnego smoka i 3x Zaczarowanie Przedmiotu,\n- 5 godz.: 3x Pakiet lampionów (Lantern Bundle) i Auto Łowy (7 dni),\n- 6 godz.: Esencja pradawnego smoka i Bonsai, zwierzak zbierający łup (7 dni),\n- 7 godz.: Esencja pradawnego smoka i Amulet Nazara (7 dni),\n- 8 godz.: 3x Pakiet lampionów i wierzchowiec Manni (5 dni)." . $how,
+            $items(['Rękawice Złodzieja (7 dni)' => 'gloves', 'Zaczarowanie Przedmiotu x3' => 'ench', 'Auto Łowy (7 dni)' => 'auto', 'Bonsai (7 dni)' => 'bonsai', 'Amulet Nazara (7 dni)' => 'nazar', 'Manni (5 dni)' => 'manni']),
+            '2027-01-12 12:00', '2027-01-31 23:59', 'zarobek', 'Po dwóch godzinach oglądania masz Rękawice Złodzieja na 7 dni.'],
+    ] as $e) { $has->execute([$e[0]]); if (!$has->fetchColumn()) $s->execute($e); $has->closeCursor(); }
+
+    $dt = $d->prepare('INSERT INTO dates (at, title, note, important) SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM dates WHERE title = ?)');
+    foreach ([
+        ['2027-01-04 12:00', 'Start Twitch Drops i misji jubileuszowych', 'Wcześniej połącz konto Metin2 z Twitchem i zaznacz zgodę na losowania.', 1],
+        ['2027-01-08 14:00', 'Streamy jubileuszowe, 8–10 stycznia', 'Codziennie 14:00–16:00 na Twitchu. Do losowań potrzebujesz postaci na 75 poziomie.', 1],
+        ['2027-01-12 00:00', 'Nowy event na 20 lat Metin2', 'Godziny startu jeszcze nie podano.', 1],
+        ['2027-01-31 23:59', 'Koniec Twitch Drops', 'Zdobyte nagrody odbierz na Twitchu w ciągu 24 godzin.', 0],
+        ['2027-01-26 23:59', 'Koniec Tomboli Gwiazdy Polarnej', '', 0],
+    ] as $r) $dt->execute([...$r, $r[1]]);
+}
