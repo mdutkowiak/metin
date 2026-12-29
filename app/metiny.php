@@ -9,10 +9,16 @@ function metin_levels(string $m): string {
     $l = array_unique(array_map(fn($s) => METIN_STONES[$s]['level'], array_keys(METIN_MAPS[$m]['stones'])));
     return count($l) > 1 ? min($l) . '–' . max($l) : (string)min($l);
 }
-function metin_timers(): array {
-    return array_map(fn($r) => ['m' => $r['map'], 'c' => (int)$r['ch'], 'until' => (int)$r['until'], 'by' => $r['login'] ?? 'usunięte konto'],
-        rows('SELECT t.*, u.login FROM metin_timers t LEFT JOIN users u ON u.id = t.user_id WHERE t.until > ?', [time() - 3600]));
+/** Licznik działa w kółko: 'until' to koniec pierwszej rundy, kolejne wypadają co 'len' sekund. */
+function metin_timer(array $r): array {
+    $len = (int)$r['len'] ?: metin_minutes($r['map']) * 60;
+    return ['m' => $r['map'], 'c' => (int)$r['ch'], 'until' => (int)$r['until'], 'len' => $len, 'started' => (int)($r['started'] ?? $r['until'] - $len), 'by' => $r['login'] ?? 'usunięte konto'];
 }
+function metin_timers(): array {
+    return array_map('metin_timer', array_filter(rows('SELECT t.*, u.login FROM metin_timers t LEFT JOIN users u ON u.id = t.user_id'), fn($r) => isset(METIN_MAPS[$r['map']])));
+}
+/** Koniec trwającej rundy. */
+function metin_round_end(array $t, int $now): int { return $now < $t['until'] ? $t['until'] : $t['until'] + (intdiv($now - $t['until'], $t['len']) + 1) * $t['len']; }
 function metin_marks(string $map): array {
     $me = user();
     return array_map(fn($r) => ['id' => (int)$r['id'], 's' => $r['stone'], 'x' => (int)$r['x'], 'y' => (int)$r['y'], 'by' => $r['login'], 'del' => (bool)$me['is_admin'] || (int)$r['user_id'] === (int)$me['id']],

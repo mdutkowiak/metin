@@ -13,7 +13,7 @@ function page_top(string $title, string $active = '', string $cls = ''): void {
 <link rel="stylesheet" href="assets/style.css?v=<?= $v ?>">
 <script src="assets/app.js?v=<?= $vj ?>" defer></script>
 </head>
-<body class="<?= h($cls) ?>" data-now="<?= time() ?>"<?= $u ? ' data-bonus="' . h(json_encode(uriel_list((int)$u['id']))) . '"' : '' ?>>
+<body class="<?= h($cls) ?>" data-now="<?= time() ?>"<?= $u ? ' data-bonus="' . h(json_encode(uriel_list((int)$u['id']))) . '" data-bio="' . h(json_encode(bio_list((int)$u['id']))) . '"' : '' ?>>
 <a class="skip" href="#tresc">Przejdź do treści</a>
 <header class="top"><div class="wrap">
   <a class="brand" href="<?= url() ?>"><?= orbs(100, false, 'orbs-s') ?><span><?= h(setting('server_name')) ?></span></a>

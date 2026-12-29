@@ -90,10 +90,11 @@ if ($isPost) {
         }
         usort($bands, fn($a, $b) => $a['from'] <=> $b['from']);
         for ($i = 1; $i < count($bands); $i++) if ($bands[$i]['from'] <= $bands[$i - 1]['to']) $bandErr = $bandErr ?? 'Bonus Uriela: przedziały poziomów nie mogą na siebie nachodzić.';
+        $bio = str_replace(',', '.', post('bio')); if (!is_numeric($bio) || $bio <= 0 || $bio > 72) $bandErr = $bandErr ?? 'Biolog: czas musi być liczbą od 0,5 do 72 godzin.';
         if ($bandErr) flash($bandErr, 'err');
         elseif (post('name', 60) === '' || !$s || !$e || $e <= $s) flash('Podaj nazwę oraz daty. Koniec serwera musi być później niż start.', 'err');
         elseif ($l !== '' && !safe_url($l)) flash('Link musi zaczynać się od https://.', 'err');
-        else { foreach (['server_name' => post('name', 60), 'server_start' => $s, 'server_end' => $e, 'server_link' => $l, 'registration' => post('reg') === '1' ? '1' : '0', 'routine' => post('routine', 6000), 'uriel' => json_encode($bands)] as $k => $v) set_setting($k, $v); flash('Ustawienia serwera zapisane.'); }
+        else { foreach (['server_name' => post('name', 60), 'server_start' => $s, 'server_end' => $e, 'server_link' => $l, 'registration' => post('reg') === '1' ? '1' : '0', 'routine' => post('routine', 6000), 'uriel' => json_encode($bands), 'bio_hours' => (string)max(0.5, round((float)$bio, 1))] as $k => $v) set_setting($k, $v); flash('Ustawienia serwera zapisane.'); }
         redirect($here);
     } else redirect($here);
 }
@@ -192,5 +193,6 @@ $form = function (array $x) use ($dt, $here) { ?>
 <?= field('Link do informacji o serwerze', 'link', setting('server_link'), 'url', 'maxlength="500"') ?>
 <label class="f"><span>Czego pilnować co tydzień i co dzień</span><textarea name="routine" rows="14" maxlength="6000"><?= h(setting('routine')) ?></textarea></label>
 <fieldset><legend>Bonus Uriela</legend><div class="scroll"><table class="pick"><thead><tr><th>Od poziomu</th><th>Do poziomu</th><th>Bonus w %</th><th>Czas w godzinach</th></tr></thead><tbody><?php $bs = uriel_bands(); for ($i = 0, $n = max(6, count($bs) + 1); $i < $n; $i++): ?><tr><?php foreach (['from' => 'Od poziomu', 'to' => 'Do poziomu', 'pct' => 'Bonus w %', 'hours' => 'Czas w godzinach'] as $k => $t): ?><td><input name="u[<?= $i ?>][<?= $k ?>]" inputmode="decimal" aria-label="<?= $t ?>, wiersz <?= $i + 1 ?>" value="<?= h(str_replace('.', ',', (string)($bs[$i][$k] ?? ''))) ?>"></td><?php endforeach ?></tr><?php endfor ?></tbody></table></div><small>Puste wiersze są pomijane. Zmiana działa od następnego włączenia bonusu.</small></fieldset>
+<?= field('Biolog: co ile godzin można oddać przedmiot', 'bio', str_replace('.', ',', (string)bio_hours()), 'text', 'required inputmode="decimal"', 'Wiki podaje 22 godziny. Zmiana działa od następnego włączenia.') ?>
 <label class="check"><input type="checkbox" name="reg" value="1"<?= setting('registration') === '1' ? ' checked' : '' ?>> Gracze mogą sami zakładać konta</label><button class="btn">Zapisz ustawienia</button></form></section>
 <?php endif; page_end();

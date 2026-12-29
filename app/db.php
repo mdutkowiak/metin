@@ -62,6 +62,20 @@ function db(): PDO {
         }
         $pdo->exec('COMMIT');
     }
+    if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 6) {
+        $pdo->exec('BEGIN IMMEDIATE');
+        if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 6) {
+            // Liczniki metinów działają teraz w kółko; dawno zakończone nie mają ożyć po aktualizacji.
+            $pdo->exec('DELETE FROM metin_timers WHERE until <= ' . time());
+            $pdo->exec('ALTER TABLE metin_timers ADD COLUMN len INTEGER');
+            $pdo->exec('ALTER TABLE metin_timers ADD COLUMN started INTEGER');
+            $pdo->exec('ALTER TABLE metin_timers ADD COLUMN prev TEXT');
+            $pdo->exec('ALTER TABLE characters ADD COLUMN bio_until INTEGER');
+            $pdo->prepare('INSERT OR IGNORE INTO settings VALUES (?, ?)')->execute(['bio_hours', '22']); // pl-wiki: „Badania Biologa 1–8”, co 22 godziny
+            $pdo->exec('PRAGMA user_version = 7');
+        }
+        $pdo->exec('COMMIT');
+    }
     return $pdo;
 }
 /** Jednorazowy kod do założenia konta administratora, zapisany obok bazy. */

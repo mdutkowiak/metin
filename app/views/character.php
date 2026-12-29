@@ -27,7 +27,7 @@ if ($isPost) {
 $p = progress($c, char_entries($id), today(), setting('server_end'));
 page_top($c['name']); ?>
 <p><a href="<?= url() ?>">Wróć na start</a></p>
-<header class="char-head"><div><div class="name"><h1><?= h($c['name']) ?></h1><?= uriel_box($c, $p['level']) ?></div><p class="lvl"><b><?= $p['level'] ?></b> poziom, <?= pc($p['pct']) ?></p></div><?= orbs($p['pct'], $p['level'] === GOAL_LEVEL, 'orbs-l') ?></header>
+<header class="char-head"><div><div class="name"><h1><?= h($c['name']) ?></h1><?= char_timers($c, $p['level']) ?></div><p class="lvl"><b><?= $p['level'] ?></b> poziom, <?= pc($p['pct']) ?></p></div><?= orbs($p['pct'], $p['level'] === GOAL_LEVEL, 'orbs-l') ?></header>
 <?php if ($p['done']): ?><p class="msg msg-ok">Doświadczenie na czempiona zebrane. Zostało pokonać Hydrę (Obrona Statku) i porozmawiać z posągiem w porcie.</p><?php endif ?>
 <div class="cols">
 <section class="card"><h2>Do poziomu czempiona</h2>

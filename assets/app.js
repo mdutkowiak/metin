@@ -26,6 +26,7 @@
   const key = b => b.id + ':' + b.until;
   let ctx, lastRing = 0, lastCheck = 0, checking = false;
   const title = document.title;
+  let bio = JSON.parse(document.body.dataset.bio || '[]'); const bioSeen = new Set(), born = Date.now() + skew;
 
   const audio = () => { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume().then(showUnlock, () => {}); return ctx; };
   const showUnlock = () => { unlock.hidden = !bonus.length || !!(ctx && ctx.state === 'running'); };
@@ -41,21 +42,38 @@
       });
     });
   };
-  const api = async (id, a) => {
+  const api = async (id, a, extra = {}) => {
     const head = { 'X-Metin': '1' };
-    const get = await fetch('index.php?s=uriel', { headers: head, cache: 'no-store' });
+    const get = await fetch('index.php?s=uriel' + (id ? '&id=' + id : ''), { headers: head, cache: 'no-store' });
     if (!get.ok) throw get.status;
     let r = await get.json();
     if (a) {
-      const f = new FormData(); f.set('_t', r.token); f.set('id', id); f.set('a', a);
+      const f = new FormData(); f.set('_t', r.token); f.set('id', id); f.set('a', a); for (const k in extra) f.set(k, extra[k]);
       const p = await fetch('index.php?s=uriel', { method: 'POST', headers: head, body: f });
       if (!p.ok) throw p.status;
       r = await p.json(); if (r.error) throw r.error;
     }
-    bonus = r.list.filter(b => !done.has(key(b)));
+    bonus = r.list.filter(b => !done.has(key(b))); bio = r.bio;
     return r;
   };
-  const place = (id, html) => { if (html !== null) document.querySelectorAll(`[data-uriel="${id}"]`).forEach(f => { f.outerHTML = html; }); tick(); showUnlock(); };
+  const place = (id, html) => { if (html !== null) document.querySelectorAll(`[data-timers="${id}"]`).forEach(f => { f.outerHTML = html; }); tick(); showUnlock(); };
+
+  // Biolog: po upływie czasu przycisk zmienia się na „możesz oddać”, a dzwoneczki grają raz.
+  const watchBio = () => bio.forEach(b => {
+    const n = Date.now() + skew, k = key(b); if (b.until * 1000 > n || bioSeen.has(k)) return; bioSeen.add(k);
+    if (b.until * 1000 <= born) return;
+    api(b.id).then(r => {
+      place(b.id, r.html);
+      if (n - b.until * 1000 > 60000 || !r.bio.some(x => key(x) === k)) return;
+      const c = audio(); if (navigator.locks) navigator.locks.request('metin-biolog', { ifAvailable: true }, l => l && c.state === 'running' && (ring(), new Promise(z => setTimeout(z, 3000)))); else ring();
+    }).catch(() => {});
+  });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-bioset]'); if (!b) return;
+    const left = prompt('Ile czasu zostało do oddania? Wpisz godziny:minuty, np. 5:30.'); if (left === null || !left.trim()) return;
+    try { place(b.dataset.bioset, (await api(b.dataset.bioset, 'bio-set', { left: left.trim() })).html); }
+    catch (x) { if (x === 401) location.reload(); else alert(typeof x === 'string' ? x : 'Nie udało się połączyć ze stroną. Spróbuj jeszcze raz.'); }
+  });
 
   const watch = () => {
     const now = Date.now(), ended = bonus.filter(b => b.until * 1000 <= now + skew);
@@ -93,13 +111,13 @@
     try { place(f.dataset.uriel, (await api(f.dataset.uriel, f.elements.a.value)).html); }
     catch (x) { if (x === 401) location.reload(); else { b.disabled = false; alert(typeof x === 'string' ? x : 'Nie udało się połączyć ze stroną. Spróbuj jeszcze raz.'); } }
   });
-  document.addEventListener('click', e => { if (e.target.closest('[data-bell]')) { audio().resume().then(ring); } else if (bonus.length) audio(); });
+  document.addEventListener('click', e => { if (e.target.closest('[data-bell]')) { audio().resume().then(ring); } else if (bonus.length || bio.length) audio(); });
   document.addEventListener('dzwonek', () => { const c = audio(); c.state === 'running' ? ring() : c.resume().then(ring); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.dataset.bonus) api().then(watch).catch(() => {}); });
   if (bonus.length) audio(); showUnlock();
 
   // Zegar w osobnym wątku: karta w tle zwalnia zwykłe liczniki nawet do jednego na minutę.
-  const beat = () => { tick(); watch(); };
+  const beat = () => { tick(); watch(); watchBio(); };
   try { new Worker('assets/zegar.js').onmessage = beat; } catch { setInterval(beat, 1000); }
 
   // Brakujący obrazek zastępuje pierwsza litera nazwy.

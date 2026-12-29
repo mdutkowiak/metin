@@ -23,12 +23,12 @@ page_top('Start'); ?>
 </aside>
 </div>
 
-<section aria-labelledby="moje"><div class="row"><h2 id="moje">Moje postacie</h2><?php if ($mine): ?><button type="button" class="link" data-bell>Posłuchaj dzwoneczków Uriela</button><?php endif ?></div>
+<section aria-labelledby="moje"><div class="row"><h2 id="moje">Moje postacie</h2><?php if ($mine): ?><button type="button" class="link" data-bell>Posłuchaj dzwoneczków</button><?php endif ?></div>
 <?php if (!$mine): ?><p class="muted">Dodaj postać, a policzymy, ile brakuje jej do czempiona i ile trzeba wbić każdego dnia.</p><?php endif ?>
 <div class="chars">
 <?php foreach ($mine as $c): $p = $calc($c); $id = (int)$c['id']; ?>
   <article class="char">
-    <div class="char-top"><h3><a href="<?= url('postac', ['id' => $id]) ?>"><?= h($c['name']) ?></a></h3><?= uriel_box($c, $p['level']) ?></div>
+    <div class="char-top"><h3><a href="<?= url('postac', ['id' => $id]) ?>"><?= h($c['name']) ?></a></h3><?= char_timers($c, $p['level']) ?></div>
     <div class="char-top"><p class="lvl"><b><?= $p['level'] ?></b> poziom, <?= pc($p['pct']) ?></p><?= orbs($p['pct'], $p['level'] === GOAL_LEVEL) ?></div>
     <?php if ($p['done']): ?>
     <p class="msg msg-ok">Doświadczenie na czempiona zebrane. Zostało pokonać Hydrę (Obrona Statku) i porozmawiać z posągiem w porcie.</p>

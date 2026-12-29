@@ -32,21 +32,26 @@
   const timer = (m, c) => st.timers.find(t => t.m === m && t.c === Number(c));
   const rung = new Set(); const t0 = now();
   const draw = () => { tick(); if (svg) marks(); };
+  // Licznik działa w kółko: koniec trwającej rundy i moment ostatniego spadnięcia (null w pierwszej rundzie).
+  const round = (t, n) => { const u = t.until * 1000, l = t.len * 1000; if (n < u) return { end: u, last: null }; const k = Math.floor((n - u) / l); return { end: u + (k + 1) * l, last: u + k * l }; };
   const tick = () => {
     const n = now();
     $$('.ch').forEach(b => {
-      const t = timer(b.dataset.map, b.dataset.ch), left = t ? Math.ceil((t.until * 1000 - n) / 1000) : null, ago = left === null ? 0 : -left;
-      const run = left > 0, fell = left !== null && !run && ago < 600;
-      b.classList.toggle('run', run); b.classList.toggle('soon', run && left <= 60); b.classList.toggle('fell', fell);
-      const txt = run ? pad(Math.floor(left / 60)) + ':' + pad(left % 60) : fell ? (ago < 60 ? 'Spadły!' : Math.floor(ago / 60) + ' min temu') : 'Start';
-      const s = b.lastElementChild; if (s.textContent !== txt) s.textContent = txt;
-      b.title = run ? 'Włączył(a): ' + t.by : 'Włącz odliczanie';
+      const t = timer(b.dataset.map, b.dataset.ch), r = t && round(t, n), left = t ? Math.ceil((r.end - n) / 1000) : 0;
+      const fell = !!t && r.last !== null && n - r.last < 30000;
+      b.classList.toggle('run', !!t); b.classList.toggle('soon', !!t && !fell && left <= 60); b.classList.toggle('fell', fell);
+      const txt = t ? pad(Math.floor(left / 60)) + ':' + pad(left % 60) : 'Start', s = b.lastElementChild; if (s.textContent !== txt) s.textContent = txt;
+      b.title = t ? 'Kliknij, gdy spadną metiny: licznik ruszy od początku' : 'Włącz odliczanie'; b.nextElementSibling.hidden = !t;
     });
     if (map) st.timers.forEach(t => {
-      const k = t.m + t.c + t.until;
-      if (t.m === map && t.until * 1000 <= n && t.until * 1000 > t0 && !rung.has(k)) { rung.add(k); if ($('#mdzwon').checked) document.dispatchEvent(new Event('dzwonek')); }
+      const { last } = round(t, n), k = t.m + t.c + last;
+      if (t.m === map && last !== null && last > t0 && n - last < 10000 && !rung.has(k)) { rung.add(k); if ($('#mdzwon').checked) document.dispatchEvent(new Event('dzwonek')); }
     });
-    if (box.open && box.dataset.ch) { const t = timer(box.dataset.map, box.dataset.ch); if (!t || t.until * 1000 <= n) box.close(); }
+    if (box.open && box.dataset.ch) { const t = timer(box.dataset.map, box.dataset.ch); if (!t) box.close(); else $('p', box).textContent = about(t, n); }
+  };
+  const about = (t, n) => {
+    const r = round(t, n), left = Math.ceil((r.end - n) / 1000), k = r.last === null ? 0 : Math.round((r.last - t.until * 1000) / (t.len * 1000)) + 1, d = new Date(t.started * 1000);
+    return 'Do następnych: ' + pad(Math.floor(left / 60)) + ':' + pad(left % 60) + '. Ostatnie kliknięcie: ' + t.by + ', ' + pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + ' o ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '. Pełnych rund od tamtej pory: ' + k + '.';
   };
   try { new Worker('assets/zegar.js').onmessage = tick; } catch { setInterval(tick, 1000); }
 
@@ -57,13 +62,20 @@
     if (!box.open) box.showModal();
   };
   box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-mclose]')) box.close(); });
-  root.addEventListener('click', e => {
-    const b = e.target.closest('.ch'); if (!b) return;
-    const { map: m, ch } = b.dataset, t = timer(m, ch);
-    if (!t || t.until * 1000 <= now()) { send({ a: 'start', map: m, ch }); return; }
-    const go = (a, keep) => () => { if (!keep) box.close(); send({ a, map: m, ch }); };
-    const name = map ? '' : b.closest('article').querySelector('h2').textContent + ', ';
-    open(name + 'CH' + ch, 'Odliczanie włączył(a) ' + t.by + '. Zmiana dotyczy wszystkich graczy.', [['Właśnie spadły, licz od nowa', go('restart'), 'btn-1'], ['Minuta mniej', go('minus', 1)], ['Minuta więcej', go('plus', 1)], ['Zatrzymaj', go('stop')]], { map: m, ch });
+  const undo = $('#mcofnij'); let undoT;
+  root.addEventListener('click', async e => {
+    const b = e.target.closest('.ch'), more = e.target.closest('.chm'); if (!b && !more) return;
+    const { map: m, ch } = (b || more.previousElementSibling).dataset, name = (map ? '' : (b || more).closest('article').querySelector('h2').textContent + ', ') + 'CH' + ch;
+    if (b) {
+      const ran = !!timer(m, ch); undo.hidden = true;
+      if (await send({ a: 'start', map: m, ch }) && ran) {
+        undo.firstElementChild.textContent = name + ' liczy od początku.'; undo.hidden = false; clearTimeout(undoT); undoT = setTimeout(() => { undo.hidden = true; }, 10000);
+        undo.querySelector('button').onclick = () => { undo.hidden = true; send({ a: 'undo', map: m, ch }); };
+      }
+      return;
+    }
+    const t = timer(m, ch); if (!t) return;
+    open(name, about(t, now()), [['Minuta mniej', () => send({ a: 'minus', map: m, ch })], ['Minuta więcej', () => send({ a: 'plus', map: m, ch })], ['Zatrzymaj licznik', () => { box.close(); send({ a: 'stop', map: m, ch }); }]], { map: m, ch });
   });
 
   if (svg) {
