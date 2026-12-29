@@ -55,10 +55,12 @@ page_top('Start'); ?>
 </div></section>
 
 <?php if ($active || $soon): ?>
-<section aria-labelledby="dod"><h2 id="dod">Eventy dodatkowe</h2><div class="extras">
-<?php foreach (array_merge($active, $soon) as $e): $up = $e['starts_at'] > now()->format('Y-m-d H:i'); ?>
+<section aria-labelledby="dod"><div class="row"><h2 id="dod">Eventy dodatkowe</h2><?php if ($soon): ?><a href="<?= url('eventy') ?>#extra">Nadchodzące (<?= count($soon) ?>)</a><?php endif ?></div>
+<?php if (!$active): ?><p class="muted">Teraz nie trwa żaden event dodatkowy.</p><?php endif ?>
+<div class="extras">
+<?php foreach ($active as $e): ?>
   <article><?= event_link($e, icon($e['image'], $e['name'], 'slot-l') . '<strong>' . h($e['name']) . '</strong>') ?>
-    <p><?= h($e['summary']) ?></p><p class="muted small"><?= $up ? 'Startuje ' . pl_date($e['starts_at'], true, false) : 'Do ' . pl_date($e['ends_at'], true, false) ?><?= $e['min_level'] ? ', od ' . (int)$e['min_level'] . ' poziomu' : '' ?></p></article>
+    <p><?= h($e['summary']) ?></p><p class="muted small">Do <?= pl_date($e['ends_at'], true, false) ?><?= $e['min_level'] ? ', od ' . (int)$e['min_level'] . ' poziomu' : '' ?></p></article>
 <?php endforeach ?></div></section>
 <?php endif ?>
 
