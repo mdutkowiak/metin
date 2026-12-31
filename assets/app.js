@@ -21,6 +21,8 @@
 
   // --- Bonus Uriela ---
   let bonus = JSON.parse(document.body.dataset.bonus || '[]');
+  let lead = JSON.parse(document.body.dataset.lead || 'null'); // Księga Lidera+, własna albo wspólna z party
+  const alarms = () => lead && !done.has(key(lead)) ? [...bonus, lead] : bonus;
   const alarm = document.getElementById('alarm'), unlock = document.getElementById('dzwiek');
   const done = new Set(); // potwierdzone w tej karcie, nawet gdy zapis na serwerze się nie uda
   const key = b => b.id + ':' + b.until;
@@ -29,7 +31,7 @@
   let bio = JSON.parse(document.body.dataset.bio || '[]'); const bioSeen = new Set(), born = Date.now() + skew;
 
   const audio = () => { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume().then(showUnlock, () => {}); return ctx; };
-  const showUnlock = () => { unlock.hidden = !bonus.length || !!(ctx && ctx.state === 'running'); };
+  const showUnlock = () => { unlock.hidden = !alarms().length || !!(ctx && ctx.state === 'running'); };
   // Dzwoneczki: kilka krótkich, wybrzmiewających tonów. Druga liczba w nawiasach to głośność.
   const ring = () => {
     if (!ctx || ctx.state !== 'running') return;
@@ -76,18 +78,20 @@
   });
 
   const watch = () => {
-    const now = Date.now(), ended = bonus.filter(b => b.until * 1000 <= now + skew);
+    const now = Date.now(), ended = alarms().filter(b => b.until * 1000 <= now + skew);
     if (!ended.length) { if (alarm.open) { alarm.close(); document.title = title; } return; }
     // Bonus mógł zostać potwierdzony albo przedłużony na innym urządzeniu.
-    if (!checking && now - lastCheck > 10000) { checking = true; lastCheck = now; api().catch(() => {}).finally(() => { checking = false; watch(); }); if (!alarm.open) return; }
+    if (!checking && now - lastCheck > 10000) { checking = true; lastCheck = now; Promise.all([api(), pollParty()]).catch(() => {}).finally(() => { checking = false; watch(); }); if (!alarm.open) return; }
     if (checking && !alarm.open) return;
     const names = ended.map(b => b.name).join(', ');
     if (alarm.dataset.names !== names || !alarm.open) {
       alarm.dataset.names = names;
       alarm.querySelector('ul').replaceChildren(...ended.map(b => Object.assign(document.createElement('li'), { textContent: b.name })));
     }
+    const only = ended.every(b => b.party) ? 'l' : ended.some(b => b.party) ? '' : 'u';
+    alarm.querySelector('h2').textContent = { u: 'Bonus Uriela się skończył', l: 'Liderka+ się skończyła' }[only] || 'Skończyły się bonusy';
     if (!alarm.open) alarm.showModal();
-    document.title = Math.floor(now / 1000) % 2 ? 'Uriel: koniec bonusu!' : title;
+    document.title = Math.floor(now / 1000) % 2 ? { u: 'Uriel: koniec bonusu!', l: 'Koniec liderki!' }[only] || 'Koniec bonusów!' : title;
     if (now - lastRing >= 4000) {
       lastRing = now; audio();
       // Przy kilku otwartych kartach dzwoni tylko jedna.
@@ -97,10 +101,10 @@
   alarm.addEventListener('cancel', e => e.preventDefault()); // Esc nie wycisza, dopiero OK
   alarm.addEventListener('keydown', e => { if (e.key === 'Escape') e.preventDefault(); });
   alarm.querySelector('button').addEventListener('click', () => {
-    const now = Date.now() + skew, ended = bonus.filter(b => b.until * 1000 <= now);
+    const now = Date.now() + skew, ended = alarms().filter(b => b.until * 1000 <= now);
     ended.forEach(b => done.add(key(b))); bonus = bonus.filter(b => !done.has(key(b)));
     alarm.close(); document.title = title; lastRing = 0;
-    ended.forEach(b => api(b.id, 'ok').then(r => place(b.id, r.html)).catch(() => {}));
+    ended.forEach(b => b.party ? partyApi('ok', { until: b.until }).then(showParty).catch(() => {}) : api(b.id, 'ok').then(r => place(b.id, r.html)).catch(() => {}));
   });
   document.addEventListener('submit', async e => {
     const f = e.target.closest('[data-uriel]'); if (!f) return;
@@ -111,13 +115,89 @@
     try { place(f.dataset.uriel, (await api(f.dataset.uriel, f.elements.a.value)).html); }
     catch (x) { if (x === 401) location.reload(); else { b.disabled = false; alert(typeof x === 'string' ? x : 'Nie udało się połączyć ze stroną. Spróbuj jeszcze raz.'); } }
   });
-  document.addEventListener('click', e => { if (e.target.closest('[data-bell]')) { audio().resume().then(ring); } else if (bonus.length || bio.length) audio(); });
+  document.addEventListener('click', e => { if (e.target.closest('[data-bell]')) { audio().resume().then(ring); } else if (alarms().length || bio.length) audio(); });
   document.addEventListener('dzwonek', () => { const c = audio(); c.state === 'running' ? ring() : c.resume().then(ring); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.dataset.bonus) api().then(watch).catch(() => {}); });
-  if (bonus.length) audio(); showUnlock();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.dataset.bonus) Promise.all([api(), pollParty()]).then(watch).catch(() => {}); });
+  if (alarms().length) audio(); showUnlock();
+
+  // --- Party i Księga Lidera+ ---
+  const party = document.getElementById('party'), full = party && 'full' in party.dataset ? '&pelne=1' : '';
+  const partyUrl = 'index.php?s=party' + full, sorry = x => { if (x === 401) location.reload(); else alert(typeof x === 'string' ? x : 'Nie udało się połączyć ze stroną. Spróbuj jeszcze raz.'); };
+  let quiet = false, find = 0, partySig = '', polled = Date.now(), partyN = 0;
+  const partyApi = async (a, extra = {}) => {
+    const n = ++partyN, head = { 'X-Metin': '1' };
+    let r = await fetch(partyUrl, { headers: head, cache: 'no-store' }); if (!r.ok) throw r.status; r = await r.json();
+    if (a) {
+      const f = new FormData(); f.set('_t', r.token); f.set('a', a); for (const k in extra) f.set(k, extra[k]);
+      const p = await fetch(partyUrl, { method: 'POST', headers: head, body: f }); if (!p.ok) throw p.status;
+      r = await p.json();
+    }
+    r.old = n !== partyN && !a; // odpowiedź wyprzedzona przez nowsze kliknięcie
+    if (r.error) { showParty(r); throw r.error; }
+    return r;
+  };
+  const sig = h => h.replace(/(<time[^>]*>)[^<]*/g, '$1');
+  // Podmienia pasek tylko wtedy, gdy coś się zmieniło, i nie gubi wpisywanej nazwy.
+  const showParty = (r, keep = true) => {
+    if (r.old) return; lead = r.alarm; polled = Date.now();
+    if (!party || sig(r.html) === partySig) return showUnlock();
+    const i = party.querySelector('#party-login'), was = i && { v: keep ? i.value : '', f: document.activeElement === i, o: !list().hidden };
+    party.innerHTML = r.html; partySig = sig(r.html);
+    const j = party.querySelector('#party-login'); if (j && was) { j.value = was.v; if (was.f) { quiet = !(was.o && keep); j.focus(); quiet = false; } }
+    party.querySelectorAll('.slot img').forEach(x => { if (x.complete && !x.naturalWidth && x.currentSrc) lost(x); });
+    tick(); showUnlock();
+  };
+  const pollParty = () => party ? partyApi().then(showParty) : Promise.resolve();
+  const watchParty = () => {
+    if (!party) return;
+    const now = Date.now(), end = [...party.querySelectorAll('[data-until]')].some(t => t.dataset.until * 1000 <= now + skew);
+    if (now - polled < (end ? 1500 : document.hidden ? 20000 : party.querySelector('.party-side .danger, .invite') ? 5000 : 10000)) return;
+    polled = now; pollParty().catch(x => { if (x === 401) location.reload(); });
+  };
+  const act = async (a, extra, keep) => { try { showParty(await partyApi(a, extra), keep); return true; } catch (x) { sorry(x); return false; } };
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest('[data-party]'); if (!f) return;
+    e.preventDefault(); const ask = f.querySelector('[data-ask]'); if (ask && !confirm(ask.dataset.ask)) return;
+    audio(); const { _t, a, ...rest } = Object.fromEntries(new FormData(f)), b = f.querySelector('button'); b.disabled = true;
+    closeList(); await act(a, rest, a !== 'invite'); b.disabled = false;
+  });
+  // Podpowiedzi nazw kont
+  let findT;
+  const list = () => document.getElementById('party-list');
+  const closeList = () => { find++; clearTimeout(findT); const l = list(); if (l) { l.hidden = true; l.replaceChildren(); const i = document.getElementById('party-login'); i.setAttribute('aria-expanded', 'false'); i.removeAttribute('aria-activedescendant'); } };
+  const suggest = i => {
+    clearTimeout(findT); const n = ++find;
+    findT = setTimeout(async () => {
+      let names; try { names = await (await fetch('index.php?s=party&szukaj=' + encodeURIComponent(i.value.trim()), { headers: { 'X-Metin': '1' } })).json(); } catch { return; }
+      const l = list(); if (n !== find || !l || document.activeElement !== document.getElementById('party-login')) return;
+      const typed = i.value.trim();
+      l.replaceChildren(...(names.length ? names.map((t, k) => { const o = Object.assign(document.createElement('li'), { id: 'pl' + k, textContent: t }); o.setAttribute('role', 'option'); o.dataset.name = t; return o; })
+        : [Object.assign(document.createElement('li'), { className: 'none', textContent: typed ? 'Nie ma gracza z taką nazwą.' : 'Nie ma jeszcze innych graczy.' })]));
+      l.hidden = false; document.getElementById('party-login').setAttribute('aria-expanded', 'true');
+    }, 120);
+  };
+  const choose = o => { const i = document.getElementById('party-login'); i.value = o.dataset.name; closeList(); i.form.requestSubmit(); };
+  document.addEventListener('focusin', e => { if (e.target.id === 'party-login' && !quiet) suggest(e.target); });
+  document.addEventListener('input', e => { if (e.target.id === 'party-login') suggest(e.target); });
+  document.addEventListener('focusout', e => { if (e.target.id === 'party-login') closeList(); });
+  document.addEventListener('mousedown', e => { if (e.target.closest('#party-list')) e.preventDefault(); });
+  document.addEventListener('keydown', e => {
+    if (e.target.id !== 'party-login') return; const l = list(), all = [...l.querySelectorAll('[data-name]')], k = all.findIndex(o => o.getAttribute('aria-selected') === 'true');
+    if (e.key === 'Escape') closeList();
+    else if (e.key === 'Enter' && k >= 0) { e.preventDefault(); choose(all[k]); }
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && all.length) {
+      e.preventDefault(); const m = (k + (e.key === 'ArrowDown' ? 1 : k < 0 ? 0 : -1) + all.length) % all.length;
+      all.forEach((o, n) => o.setAttribute('aria-selected', n === m)); e.target.setAttribute('aria-activedescendant', all[m].id); all[m].scrollIntoView({ block: 'nearest' });
+    }
+  });
+  document.addEventListener('click', e => {
+    const o = e.target.closest('#party-list [data-name]'); if (o) return choose(o);
+    if (!e.target.closest('[data-partyset]')) return;
+    const left = prompt('Ile czasu liderki zostało? Wpisz godziny:minuty, np. 1:45.'); if (left !== null && left.trim()) act('set', { left: left.trim() });
+  });
 
   // Zegar w osobnym wątku: karta w tle zwalnia zwykłe liczniki nawet do jednego na minutę.
-  const beat = () => { tick(); watch(); watchBio(); };
+  const beat = () => { tick(); watch(); watchBio(); watchParty(); };
   try { new Worker('assets/zegar.js').onmessage = beat; } catch { setInterval(beat, 1000); }
 
   // Brakujący obrazek zastępuje pierwsza litera nazwy.

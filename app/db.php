@@ -86,6 +86,18 @@ function db(): PDO {
         if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 8) { require_once __DIR__ . '/seed.php'; seed_anniversary_2027($pdo); $pdo->exec('PRAGMA user_version = 9'); }
         $pdo->exec('COMMIT');
     }
+    if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 9) {
+        $pdo->exec('BEGIN IMMEDIATE');
+        if ((int)$pdo->query('PRAGMA user_version')->fetchColumn() === 9) {
+            $pdo->exec('CREATE TABLE parties (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, until INTEGER, active INTEGER NOT NULL)');
+            $pdo->exec('CREATE TABLE party_members (party_id INTEGER NOT NULL REFERENCES parties(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                invited_by INTEGER REFERENCES users(id) ON DELETE CASCADE, joined INTEGER NOT NULL DEFAULT 0, seen INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (party_id, user_id))');
+            $pdo->exec('CREATE UNIQUE INDEX i_party_one ON party_members(user_id) WHERE joined = 1');
+            $pdo->prepare('INSERT OR IGNORE INTO settings VALUES (?, ?)')->execute(['leader_hours', '3']); // en-wiki: „Book of the Leader+”, 3 godziny
+            $pdo->exec('PRAGMA user_version = 10');
+        }
+        $pdo->exec('COMMIT');
+    }
     return $pdo;
 }
 /** Jednorazowy kod do założenia konta administratora, zapisany obok bazy. */

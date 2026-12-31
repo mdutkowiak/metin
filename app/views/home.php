@@ -22,6 +22,7 @@ page_top('Start'); ?>
   <a href="<?= url('eventy') ?>#daty">Wszystkie daty</a><?php endif ?>
 </aside>
 </div>
+<?php party_box((int)user()['id'], true) ?>
 
 <section aria-labelledby="moje"><div class="row"><h2 id="moje">Moje postacie</h2><?php if ($mine): ?><button type="button" class="link" data-bell>Posłuchaj dzwoneczków</button><?php endif ?></div>
 <?php if (!$mine): ?><p class="muted">Dodaj postać, a policzymy, ile brakuje jej do czempiona i ile trzeba wbić każdego dnia.</p><?php endif ?>
