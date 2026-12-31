@@ -3,8 +3,8 @@ function event_items(array $e): array {
     $out = [];
     foreach (lines($e['items']) as $l) {
         if (trim($l) === '') continue;
-        $p = array_map('trim', explode('|', $l, 2));
-        $out[] = ['name' => $p[0], 'image' => $p[1] ?? ''];
+        $p = array_map('trim', explode('|', $l, 3));
+        $out[] = ['name' => $p[0], 'image' => $p[1] ?? '', 'price' => $p[2] ?? ''];
     }
     return $out;
 }

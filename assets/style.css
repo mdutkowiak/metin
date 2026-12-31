@@ -108,7 +108,7 @@ td form{margin:0}.acts form{display:inline-block;margin-right:1rem}.pick td,.pic
 .line{border-bottom:1px solid var(--linia);padding:.6rem 0}.line summary{cursor:pointer}.line form:first-of-type{margin-top:1rem}
 /* event */
 .event{max-width:46rem}.event header{display:flex;gap:1.1rem;align-items:center;margin-bottom:1rem;padding-right:2rem}.event h1{margin:0;font-size:2rem}.event header p{margin:.2rem 0 0;line-height:1.3}.event h2{font-size:1.4rem;margin:1.2rem 0 .6rem}.lead{font-size:1.25rem}.hint{background:var(--ciemne);padding:.7rem .9rem}
-.items{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.5rem 1rem}.items li{display:flex;align-items:center;gap:.6rem;line-height:1.2}
+.items{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.5rem 1rem}.items li{display:flex;align-items:center;gap:.6rem;line-height:1.2}.price{display:block;margin-top:.2rem;color:var(--zloto);font-size:.95rem}.event figure{margin:1rem 0}.event figure img{width:16.5rem;max-width:100%;height:auto;display:block}.event figcaption{margin-top:.4rem;font-size:.95rem;max-width:32rem}
 dialog{border:1px solid #6d8f99;background:var(--panel);color:inherit;padding:1.6rem;width:min(44rem,calc(100vw - 2rem));max-height:88vh}dialog::backdrop{background:rgba(5,13,17,.78)}
 .close{position:absolute;right:.6rem;top:.5rem;font-size:1.8rem;line-height:1;width:2.6rem;height:2.6rem;background:none;border:0;color:var(--lod);cursor:pointer}
 /* wykres */

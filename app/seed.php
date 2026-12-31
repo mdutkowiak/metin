@@ -205,3 +205,43 @@ function seed_newyear_2027(PDO $d): void {
         ['2027-01-26 23:59', 'Koniec Tomboli Gwiazdy Polarnej', '', 0],
     ] as $r) $dt->execute([...$r, $r[1]]);
 }
+
+/** Ogłoszenie „Event jubileuszowy i event Łowcy Bossów” (1–11.01.2027). Zasady i ceny uzupełnione z wiki. */
+function seed_anniversary_2027(PDO $d): void {
+    $forum = 'https://board.pl.metin2.gameforge.com/index.php?thread/180009-event-jubileuszowy-i-event-%C5%82owcy-boss%C3%B3w/';
+    $w = 'https://pl-wiki.metin2.gameforge.com/images/';
+    $shop = [ // cena w monetach => przedmioty
+        1 => ['Kawałek Ciasta' => '6/69/Kawa%C5%82ek_Ciasta.png'],
+        5 => ['Flaga Jubileuszowa' => '6/60/Flaga_Jubileuszowa.png'],
+        7 => ['Fryzura Muszkietera' => '7/78/Fryzura_Muszkietera.png', 'Kostium Muszkietera' => '8/8e/Kostium_Muszkietera.png', 'Sukienka Salsa' => '2/2c/Sukienka_Salsa.png'],
+        9 => ['Kok Salsa' => '5/59/Kok_Salsa.png'],
+        19 => ['Karta Przetasowania' => 'a/a9/Karta_Przetasowania.png', 'Karta Resetu' => '6/60/Karta_Resetu.png', 'Transformuj Kostium' => '2/2b/Transformuj_Kostium.png', 'Zaczaruj Kostium' => '9/95/Zaczaruj_Kostium.png'],
+        20 => ['Skrzynia Jubileuszowa' => '8/85/Skrzynia_Jubileuszowa.png'],
+        30 => ['Szarfa Jubile. (prosta)' => '9/90/Szarfa_Jubile._%28prosta%29.png'],
+        40 => ['Kamień Kowala' => 'e/e6/Kamie%C5%84_Kowala.png', 'Księga Obróbki Kamienia' => '1/16/Ksi%C4%99ga_Obr%C3%B3bki_Kamienia.png'],
+        45 => ['Wzmocnienie Przedmiotu(n)' => 'b/bd/Wzmocnienie_Przedmiotu%28n%29.png', 'Zaczarowanie Przedmiotu(n)' => 'a/a9/Zaczarowanie_Przedm.%28n%29.png'],
+        49 => ['Różowa Smocza Fasola' => 'd/da/R%C3%B3%C5%BCowa_Smocza_Fasola.png'],
+        100 => ['Bonsai (pieczęć)' => 'c/c5/Bonsai_%28piecz%C4%99%C4%87%29.png'],
+        120 => ['Jajo Nemere' => 'e/e2/Jajo_Nemere.png', 'Jajo Razadora' => 'f/f7/Jajo_Razadora.png'],
+        500 => ['Szlach.Sm. Skrz. (kol.)' => 'f/f2/Szlach.Sm._Skrz._%28kol.%29.png'],
+    ];
+    $items = '';
+    foreach ($shop as $price => $l) foreach ($l as $n => $u) $items .= "$n | $w$u | $price " . ($price === 1 ? 'moneta' : 'monet') . "\n";
+
+    $s = $d->prepare("INSERT INTO events (kind, name, image, link, summary, details, items, focus, focus_note, min_level, starts_at, ends_at) VALUES ('extra', ?, ?, ?, ?, ?, ?, ?, ?, ?, '2027-01-01 00:00', '2027-01-11 23:59')");
+    $has = $d->prepare("SELECT 1 FROM events WHERE name = ?");
+    foreach ([
+        ['Event jubileuszowy: chorągiewki i monety', $w . '8/8f/Moneta_Jubileuszowa.png', $forum, 'Zbieraj chorągiewki z potworów. Wymienisz je na +100% PD albo monety do sklepiku.',
+            "Chorągiewki wypadają z potworów. Zanosisz je do NPC Torcik w wiosce:\n- 10 chorągiewek to Kawałek Ciasta: +100% PD przez 30 minut,\n- 50 chorągiewek to 1 Moneta Jubileuszowa, najwyżej 7 monet dziennie. Na komplet potrzebujesz 350 chorągiewek.\nMonety dostaniesz też gdzie indziej:\n- 5 monet dziennie na konto w Item-Shopie, jeśli masz ukończone Badanie Biologa z 30 poziomu,\n- kolejne 5 dziennie na konto z aktywnym Metin+, również do odbioru w Item-Shopie,\n- skrzynie Decimus i nagrody dnia w evencie Łowcy Bossów.\nIle da się uzbierać przez 11 dni: 77 monet od Torcika i 55 za Biologa, razem 132. Z Metin+ to 187. Do tego dochodzą monety z Łowców Bossów.\nGdzie szukać NPC:\n- Torcik: Yongan 663, 623; Joan 670, 650; Pyungmoo 350, 625,\n- Handlarz Jubileuszowy: Yongan 685, 577; Joan 610, 656; Pyungmoo 373, 693.\nMonet nie można sprzedać ani oddać innemu graczowi. Wydaj je do 11 stycznia, bo nie wiadomo, czy handlarz zostanie dłużej.\nCeny poniżej pochodzą z polskiej wiki, z poprzednich edycji (ostatnia aktualizacja: styczeń 2023). Ogłoszenie na ten rok ich nie podaje, więc sprawdź je u handlarza przed zbieraniem na coś drogiego.\nobraz: {$w}8/81/Oferta_Handlarza_Jubileuszowego.jpg | Sklepik Handlarza Jubileuszowego. Zrzut z wiki z 2017 roku, w tym roku oferta może się trochę różnić.",
+            trim($items), 'exp', '10 chorągiewek daje pół godziny z +100% PD. Zbierasz je przy zwykłym expieniu.', 0],
+        ['Łowcy Bossów: Wojownik Cieni', $w . 'e/ee/Z%C5%82ota_Skrzynia_Decimus.png', $forum, 'Uderzaj Wojownika Cieni i wymieniaj trafienia na skrzynie Decimus.',
+            "Wojownik Cieni pojawia się w Dolinie Orków, na Pustyni, Lodowej Ziemi i Ognistej Ziemi. Według wiki wraca po 4 godzinach.\n- Każde trafienie zadaje 1 punkt obrażeń, więc ekwipunek nie ma znaczenia. Liczy się tylko liczba trafień.\n- Podczas walki masz o 20% niższą szybkość ataku.\n- Z bossa nic nie wypada. Zostań przy nim, aż zginie, bo odejście wcześniej zeruje licznik trafień i zabiera nagrodę dnia.\n- Po jego śmierci dostajesz +20% PD na 30 minut. Uwaga: ten bonus zastępuje +100% PD z Kawałka Ciasta, więc ciasto zjedz dopiero po walce.\nTrafienia wymieniasz u NPC Pan Kicaj w wiosce:\n- 500 trafień: Brązowa Skrzynia Decimus, może dać 1 monetę,\n- 1000 trafień: Srebrna Skrzynia Decimus, może dać 3 monety,\n- 2000 trafień: Złota Skrzynia Decimus, może dać 5 monet.\nMonety są tylko jedną z możliwych zawartości skrzyni.\nNagroda dnia: wystarczy jedno trafienie i obecność przy śmierci bossa. Odbierasz ją tego samego dnia przyciskiem Event przy minimapie (Shift + E). W poprzedniej edycji było tak:\n- dzień 1: Wino z Kwiatu Brzoskwini,\n- dzień 2: Peleryna Męstwa,\n- dzień 3: Mikstura Szybkości,\n- dzień 4: Moneta Jubileuszowa,\n- dzień 5: Mikstura Pośpiechu,\n- dzień 6: Mikstura Zarania,\n- dzień 7: Moneta Jubileuszowa,\n- dzień 8: Eliksir Księżyca,\n- dzień 9: Jajo Małpiszona,\n- dzień 10: Moneta Jubileuszowa,\n- dzień 11: Księga Młodego Zwierza.\nOgłoszenie nie podaje szczegółów, zasady pochodzą z wiki i poprzednich edycji.",
+            "Złota Skrzynia Decimus | {$w}e/ee/Z%C5%82ota_Skrzynia_Decimus.png\nSrebrna Skrzynia Decimus | {$w}3/32/Srebrna_Skrzynia_Decimus.png\nBrązowa Skrzynia Decimus | {$w}0/0c/Br%C4%85zowa_Skrzynia_Decimus.png\nMoneta Jubileuszowa | {$w}8/8f/Moneta_Jubileuszowa.png",
+            'rozwoj', 'Jedno trafienie dziennie wystarcza do nagrody dnia, a w skrzyniach mogą być monety.', 30],
+    ] as $e) { $has->execute([$e[0]]); if (!$has->fetchColumn()) $s->execute($e); $has->closeCursor(); }
+
+    $d->prepare('INSERT INTO dates (at, title, note, important) SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM dates WHERE title = ?)')
+      ->execute(['2027-01-11 23:59', 'Koniec eventu jubileuszowego i Łowców Bossów', 'Wydaj wcześniej Monety Jubileuszowe i wymień trafienia na skrzynie.', 1, 'Koniec eventu jubileuszowego i Łowców Bossów']);
+    // 12 stycznia rusza osobny, zupełnie nowy event. Nazwa ma ich nie mylić.
+    $d->exec("UPDATE events SET name = 'Nowy event na 20 lat Metin2' WHERE name = 'Event jubileuszowy: 20 lat Metin2'");
+}

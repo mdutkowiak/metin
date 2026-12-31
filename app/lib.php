@@ -62,6 +62,11 @@ function rich(string $t): string {
         $line = trim($line);
         if (strncmp($line, '- ', 2) === 0) { if (!$list) { $out .= '<ul>'; $list = true; } $out .= '<li>' . h(substr($line, 2)) . '</li>'; continue; }
         if ($list) { $out .= '</ul>'; $list = false; }
+        if (strncmp($line, 'obraz:', 6) === 0) { // „obraz: adres | podpis” pokazuje zrzut ekranu
+            [$src, $cap] = array_map('trim', explode('|', substr($line, 6), 2)) + [1 => ''];
+            if ($src = safe_url($src)) $out .= '<figure><img src="' . h($src) . '" alt="' . h($cap) . '" loading="lazy" referrerpolicy="no-referrer">' . ($cap !== '' ? '<figcaption>' . h($cap) . '</figcaption>' : '') . '</figure>';
+            continue;
+        }
         if ($line !== '') $out .= '<p>' . h($line) . '</p>';
     }
     return $out . ($list ? '</ul>' : '');
